@@ -1,0 +1,38 @@
+import { v2 as cloudinary } from "cloudinary";
+
+export function isCloudinaryConfigured(): boolean {
+  const name = process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME;
+  const key = process.env.CLOUDINARY_API_KEY;
+  const secret = process.env.CLOUDINARY_API_SECRET;
+  return Boolean(
+    name &&
+      key &&
+      secret &&
+      !name.includes("your-cloud") &&
+      !key.includes("your-cloudinary")
+  );
+}
+
+export function getCloudinary() {
+  cloudinary.config({
+    cloud_name: process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME,
+    api_key: process.env.CLOUDINARY_API_KEY,
+    api_secret: process.env.CLOUDINARY_API_SECRET,
+    secure: true,
+  });
+  return cloudinary;
+}
+
+/**
+ * Extracts Cloudinary public_id from a res.cloudinary.com URL
+ * e.g. https://res.cloudinary.com/<cloud>/image/upload/v12345/jas-middle-east/abc.webp -> jas-middle-east/abc
+ */
+export function extractCloudinaryPublicId(url: string): string | null {
+  if (!url || !url.includes("res.cloudinary.com")) return null;
+  try {
+    const match = url.match(/\/upload\/(?:v\d+\/)?(.+)\.[a-zA-Z0-9]+$/);
+    return match?.[1] || null;
+  } catch {
+    return null;
+  }
+}
