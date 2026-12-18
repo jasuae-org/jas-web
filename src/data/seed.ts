@@ -19,33 +19,7 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   hero_subtitle:
     "A trusted supplier of high-quality building and construction materials across the UAE, serving residential, commercial and industrial projects.",
   hero_image_url: "/images/hero-engineer.jpg",
-  hero_cards: [
-    {
-      title: "PP Corrugated Sheets",
-      image_url:
-        "https://images.unsplash.com/photo-1616401784845-180882ba9ba8?auto=format&fit=crop&w=900&q=80",
-      link_url: "/products/floor-protection-surface-protection",
-    },
-    {
-      title: "Hardware & Power Tools",
-      image_url:
-        "https://images.unsplash.com/photo-1504148455328-c376907d081c?auto=format&fit=crop&w=900&q=80",
-      link_url: "/products/power-tools",
-    },
-    {
-      title: "Electrical & Lighting",
-      image_url:
-        "https://images.unsplash.com/photo-1558002038-1055907df827?auto=format&fit=crop&w=900&q=80",
-      link_url: "/products/electrical-materials",
-    },
-  ],
-  experience_years: "10+",
-  stats: [
-    { value: "19+", label: "Product Categories", icon: "layers" },
-    { value: "UAE-wide", label: "Supply Network", icon: "truck" },
-    { value: "50+", label: "Global Brands", icon: "handshake" },
-    { value: "500+", label: "Projects Supported", icon: "building" },
-  ],
+  hero_video_url: "",
   about_title_prefix: "Supplying the Foundations of",
   about_title_highlight: "Modern Construction.",
   about_summary:

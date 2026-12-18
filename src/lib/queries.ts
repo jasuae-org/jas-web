@@ -9,12 +9,14 @@ import type {
   Enquiry,
   EnquiryStatus,
   ProductCategory,
+  ProductItem,
   SiteSettings,
 } from "@/types/cms";
 
 export const cmsKeys = {
   settings: ["cms", "settings"] as const,
   categories: ["cms", "categories"] as const,
+  products: ["cms", "products"] as const,
   brands: ["cms", "brands"] as const,
   enquiries: ["cms", "enquiries"] as const,
   status: ["cms", "status"] as const,
@@ -268,6 +270,88 @@ export function useDeleteEnquiry() {
     },
     onError: (err: Error) => {
       toast.error(err.message || "Failed to delete enquiry");
+    },
+  });
+}
+
+export function useProducts(options?: {
+  categoryId?: string;
+  includeInactive?: boolean;
+}) {
+  const params = new URLSearchParams();
+  if (options?.categoryId) params.set("categoryId", options.categoryId);
+  if (options?.includeInactive) params.set("includeInactive", "true");
+  const qs = params.toString();
+
+  return useQuery({
+    queryKey: [
+      ...cmsKeys.products,
+      options?.categoryId || "all",
+      options?.includeInactive ? "all-status" : "active",
+    ],
+    queryFn: () =>
+      fetchJson<ProductItem[]>(`/api/cms/products${qs ? `?${qs}` : ""}`),
+    staleTime: 1000 * 60 * 2,
+  });
+}
+
+export function useCreateProduct() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: Partial<ProductItem>) =>
+      fetchJson<ProductItem>("/api/cms/products", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: cmsKeys.products });
+      toast.success("Product saved successfully");
+    },
+    onError: (err: Error) => {
+      toast.error(err.message || "Failed to save product");
+    },
+  });
+}
+
+export function useUpdateProduct() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      id,
+      patch,
+    }: {
+      id: string;
+      patch: Partial<ProductItem>;
+    }) =>
+      fetchJson<ProductItem>(`/api/cms/products/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(patch),
+      }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: cmsKeys.products });
+      toast.success("Product updated successfully");
+    },
+    onError: (err: Error) => {
+      toast.error(err.message || "Failed to update product");
+    },
+  });
+}
+
+export function useDeleteProduct() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) =>
+      fetchJson<{ deleted: boolean }>(`/api/cms/products/${id}`, {
+        method: "DELETE",
+      }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: cmsKeys.products });
+      toast.success("Product deleted");
+    },
+    onError: (err: Error) => {
+      toast.error(err.message || "Failed to delete product");
     },
   });
 }

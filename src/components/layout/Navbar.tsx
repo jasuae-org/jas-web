@@ -49,7 +49,7 @@ export function Navbar({
     { href: "/", label: "Home" },
     { href: "/about", label: "About" },
     { href: "/products", label: "Products", hasDropdown: true },
-    { href: "/partners", label: "Partners" },
+    { href: "/partners", label: "Brands" },
     { href: "/contact", label: "Contact" },
   ];
 
@@ -124,11 +124,8 @@ export function Navbar({
                                 key={cat.id}
                                 href={`/products/${cat.slug}`}
                                 onClick={() => setProductsOpen(false)}
-                                className="group flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium text-[#2A403E] hover:bg-[#F0F7F6] hover:text-[#0B7A6E] transition-colors"
+                                className="group flex items-center rounded-lg px-2.5 py-1.5 text-xs font-medium text-[#2A403E] hover:bg-[#F0F7F6] hover:text-[#0B7A6E] transition-colors"
                               >
-                                <span className="text-[10px] font-bold text-[#0B7A6E]/70 group-hover:text-[#0B7A6E]">
-                                  {cat.code}
-                                </span>
                                 <span className="truncate">{cat.name}</span>
                               </Link>
                             ))}

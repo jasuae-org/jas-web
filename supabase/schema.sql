@@ -17,9 +17,7 @@ create table if not exists public.site_settings (
   hero_title_highlight text not null default 'Progress.',
   hero_subtitle text not null default 'A trusted supplier of high-quality building and construction materials across the UAE, serving residential, commercial and industrial projects.',
   hero_image_url text not null default '/images/hero-engineer.jpg',
-  hero_cards jsonb not null default '[]'::jsonb,
-  experience_years text not null default '10+',
-  stats jsonb not null default '[]'::jsonb,
+  hero_video_url text not null default '',
   about_title_prefix text not null default 'Supplying the Foundations of',
   about_title_highlight text not null default 'Modern Construction.',
   about_summary text not null,
@@ -60,6 +58,34 @@ create table if not exists public.product_categories (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+
+-- 2b. Products (Individual product detail pages under each category)
+create table if not exists public.products (
+  id uuid primary key default gen_random_uuid(),
+  category_id uuid not null references public.product_categories(id) on delete cascade,
+  slug text not null,
+  name text not null,
+  short_description text not null default '',
+  description text not null default '',
+  image_url text not null default '',
+  gallery_urls jsonb not null default '[]'::jsonb,
+  specifications jsonb not null default '[]'::jsonb,
+  features jsonb not null default '[]'::jsonb,
+  applications jsonb not null default '[]'::jsonb,
+  brands jsonb not null default '[]'::jsonb,
+  is_active boolean not null default true,
+  sort_order integer not null default 0,
+  seo_title text,
+  seo_description text,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  constraint products_category_slug_unique unique (category_id, slug)
+);
+
+create index if not exists idx_products_category_sort
+  on public.products (category_id, sort_order, name);
+create index if not exists idx_products_slug
+  on public.products (slug);
 
 create index if not exists idx_product_categories_slug on public.product_categories (slug);
 create index if not exists idx_product_categories_sort on public.product_categories (sort_order);
@@ -118,6 +144,10 @@ drop trigger if exists trg_product_categories_updated_at on public.product_categ
 create trigger trg_product_categories_updated_at before update on public.product_categories
 for each row execute function public.handle_updated_at();
 
+drop trigger if exists trg_products_updated_at on public.products;
+create trigger trg_products_updated_at before update on public.products
+for each row execute function public.handle_updated_at();
+
 drop trigger if exists trg_brands_updated_at on public.brands;
 create trigger trg_brands_updated_at before update on public.brands
 for each row execute function public.handle_updated_at();
@@ -131,6 +161,7 @@ for each row execute function public.handle_updated_at();
 -- ============================================================================
 alter table public.site_settings enable row level security;
 alter table public.product_categories enable row level security;
+alter table public.products enable row level security;
 alter table public.brands enable row level security;
 alter table public.enquiries enable row level security;
 
@@ -140,6 +171,9 @@ create policy "Public can read site_settings"
 
 create policy "Public can read product_categories"
   on public.product_categories for select using (true);
+
+create policy "Public can read active products"
+  on public.products for select using (is_active = true);
 
 create policy "Public can read brands"
   on public.brands for select using (true);
@@ -156,6 +190,11 @@ create policy "Authenticated can manage site_settings"
 
 create policy "Authenticated can manage product_categories"
   on public.product_categories for all
+  using (auth.role() = 'authenticated')
+  with check (auth.role() = 'authenticated');
+
+create policy "Authenticated can manage products"
+  on public.products for all
   using (auth.role() = 'authenticated')
   with check (auth.role() = 'authenticated');
 

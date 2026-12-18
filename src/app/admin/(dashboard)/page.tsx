@@ -6,6 +6,7 @@ import {
   Award,
   Inbox,
   Layers,
+  Package,
   Settings,
 } from "lucide-react";
 import { Card } from "@/components/ui/Primitives";
@@ -26,9 +27,9 @@ export default function AdminOverviewPage() {
   const quickActions = [
     {
       href: "/admin/content",
-      title: "Edit Homepage & Hero Cards",
+      title: "Edit Homepage & Content",
       description:
-        "Update your main headline, hero photos, 3 floating cards, phone number, and SEO details.",
+        "Update your main headline, hero photo, phone number, and SEO details.",
       icon: Settings,
     },
     {
@@ -37,6 +38,13 @@ export default function AdminOverviewPage() {
       description:
         "Add new divisions, edit product lists, upload category photos, and choose featured items.",
       icon: Layers,
+    },
+    {
+      href: "/admin/products",
+      title: "Manage Individual Products",
+      description:
+        "Upload product photos, add technical specs, and manage SEO detail pages for every item.",
+      icon: Package,
     },
     {
       href: "/admin/brands",
@@ -123,7 +131,7 @@ export default function AdminOverviewPage() {
               Live
             </p>
             <p className="mt-1 text-xs text-[#0B7A6E]">
-              Hero, cards, contact &amp; SEO editable
+              Hero, contact &amp; SEO editable
             </p>
           </Card>
         </Link>

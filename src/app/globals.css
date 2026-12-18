@@ -54,19 +54,7 @@
   animation-play-state: paused;
 }
 
-/* Subtle diagonal ribbon accents for dark/teal bands */
-.bg-teal-stripes {
-  background-image: linear-gradient(
-    118deg,
-    rgba(255, 255, 255, 0.08) 0%,
-    rgba(255, 255, 255, 0.08) 6%,
-    transparent 6%,
-    transparent 91%,
-    rgba(0, 0, 0, 0.14) 91%,
-    rgba(0, 0, 0, 0.14) 100%
-  );
-}
-
+/* Subtle diagonal ribbon accents for dark bands */
 .bg-dark-stripes {
   background-image: linear-gradient(
     118deg,

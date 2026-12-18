@@ -1,9 +1,3 @@
-export interface StatItem {
-  label: string;
-  value: string;
-  icon: "layers" | "truck" | "handshake" | "building";
-}
-
 export interface CoreValue {
   title: string;
   description: string;
@@ -29,12 +23,6 @@ export interface IndustryItem {
   icon: string;
 }
 
-export interface HeroCardItem {
-  title: string;
-  image_url: string;
-  link_url: string;
-}
-
 export interface SiteSettings {
   id: string;
   company_name: string;
@@ -45,9 +33,7 @@ export interface SiteSettings {
   hero_title_highlight: string;
   hero_subtitle: string;
   hero_image_url: string;
-  hero_cards?: HeroCardItem[];
-  experience_years: string;
-  stats: StatItem[];
+  hero_video_url?: string;
   about_title_prefix: string;
   about_title_highlight: string;
   about_summary: string;
@@ -86,6 +72,34 @@ export interface ProductCategory {
   seo_description?: string;
   created_at?: string;
   updated_at?: string;
+}
+
+export interface ProductSpec {
+  label: string;
+  value: string;
+}
+
+export interface ProductItem {
+  id: string;
+  category_id: string;
+  slug: string;
+  name: string;
+  short_description: string;
+  description: string;
+  image_url: string;
+  gallery_urls: string[];
+  specifications: ProductSpec[];
+  features: string[];
+  applications: string[];
+  brands: string[];
+  is_active: boolean;
+  sort_order: number;
+  seo_title?: string;
+  seo_description?: string;
+  created_at?: string;
+  updated_at?: string;
+  /** True when synthesized on-the-fly from legacy category.products[] before a DB row exists */
+  is_virtual?: boolean;
 }
 
 export interface BrandItem {

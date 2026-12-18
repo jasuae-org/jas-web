@@ -9,16 +9,12 @@ import {
   Check,
   CheckCircle2,
   Clock,
-  Handshake,
-  Layers,
   Mail,
   MapPin,
   Minus,
   Phone,
   Play,
   Plus,
-  Truck,
-  Users,
   Wrench,
 } from "lucide-react";
 import {
@@ -40,20 +36,6 @@ import { Button } from "@/components/ui/Button";
 import { QuoteModal } from "@/components/forms/QuoteModal";
 import { interleaveByLength } from "@/lib/utils";
 import type { BrandItem, ProductCategory, SiteSettings } from "@/types/cms";
-
-function StatIcon({ type }: { type: string }) {
-  const cls = "h-7 w-7 text-[#8CE6DA] shrink-0 stroke-[1.6]";
-  switch (type) {
-    case "truck":
-      return <Truck className={cls} />;
-    case "handshake":
-      return <Handshake className={cls} />;
-    case "building":
-      return <Building2 className={cls} />;
-    default:
-      return <Layers className={cls} />;
-  }
-}
 
 const MARQUEE_ITEMS = [
   "Hardware & Fasteners",
@@ -120,27 +102,6 @@ export function HomeClient({
   const remainingCategories = categories.filter(
     (c) => !showcaseCategories.some((s) => s.id === c.id)
   );
-
-  const heroCategories = categories
-    .filter((c) => c.is_hero_featured)
-    .slice(0, 3);
-  const fallbackHeroCards = (
-    heroCategories.length === 3 ? heroCategories : categories.slice(0, 3)
-  ).map((c) => ({
-    title: c.short_name,
-    image_url: c.image_url,
-    link_url: `/products/${c.slug}`,
-  }));
-  const heroCards =
-    settings.hero_cards && settings.hero_cards.length === 3
-      ? settings.hero_cards.map((card, idx) => ({
-          ...card,
-          image_url:
-            !card.image_url || card.image_url.startsWith("/uploads/")
-              ? fallbackHeroCards[idx]?.image_url || card.image_url
-              : card.image_url,
-        }))
-      : fallbackHeroCards;
 
   const brandFilterGroups = [
     { label: "All", match: () => true },
@@ -216,17 +177,41 @@ export function HomeClient({
       ====================================================================== */}
       <section className="relative overflow-hidden bg-[#062123] text-white">
         <div className="absolute inset-0">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={settings.hero_image_url}
-            alt="JAS Middle East Construction Materials Engineer in Dubai Warehouse"
-            className="h-full w-full object-cover object-center lg:object-[72%_center]"
-          />
+          {settings.hero_video_url ? (
+            <video
+              key={settings.hero_video_url}
+              src={
+                settings.hero_video_url.includes("res.cloudinary.com") &&
+                settings.hero_video_url.includes("/video/upload/") &&
+                !settings.hero_video_url.includes("/video/upload/f_auto")
+                  ? settings.hero_video_url.replace(
+                      "/video/upload/",
+                      "/video/upload/f_auto,q_auto/"
+                    )
+                  : settings.hero_video_url
+              }
+              poster={settings.hero_image_url}
+              autoPlay
+              muted
+              loop
+              playsInline
+              preload="metadata"
+              aria-label="JAS Middle East Construction Materials Supply Showcase"
+              className="h-full w-full object-cover object-center"
+            />
+          ) : (
+            /* eslint-disable-next-line @next/next/no-img-element */
+            <img
+              src={settings.hero_image_url}
+              alt="JAS Middle East Construction Materials Engineer in Dubai Warehouse"
+              className="h-full w-full object-cover object-center lg:object-[72%_center]"
+            />
+          )}
           <div className="absolute inset-0 bg-gradient-to-r from-[#041A1C]/95 via-[#062426]/82 to-[#062426]/25" />
           <div className="absolute inset-0 bg-gradient-to-t from-[#041D1F]/80 via-transparent to-[#041D1F]/30" />
         </div>
 
-        <div className="relative mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8 pt-14 pb-12 lg:pt-20 lg:pb-14">
+        <div className="relative mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8 pt-16 pb-16 lg:pt-24 lg:pb-24">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-end">
             <div className="lg:col-span-6 space-y-6">
               <div className="flex items-center gap-3">
@@ -265,119 +250,13 @@ export function HomeClient({
                   Watch Overview
                 </button>
               </div>
-
-              <div className="flex items-center gap-3.5 pt-6">
-                <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-white/15 bg-white/5 text-[#9CE3D9]">
-                  <Users className="h-5 w-5" />
-                </div>
-                <div className="leading-tight">
-                  <div className="flex items-baseline gap-1.5">
-                    <span className="text-xl font-extrabold text-white">
-                      {settings.experience_years}
-                    </span>
-                    <span className="text-xs font-medium text-[#C5D8D6]">
-                      Years of
-                    </span>
-                  </div>
-                  <p className="text-xs text-[#9EB8B5]">Industry Experience</p>
-                </div>
-              </div>
-            </div>
-
-            <div className="lg:col-span-6 lg:pl-6">
-              <div className="relative p-2.5">
-                <span className="pointer-events-none absolute top-0 left-0 h-5 w-5 border-t border-l border-white/40" />
-                <span className="pointer-events-none absolute bottom-0 left-0 h-5 w-5 border-b border-l border-white/40" />
-                <span className="pointer-events-none absolute top-0 right-0 h-5 w-5 border-t border-r border-white/40" />
-                <span className="pointer-events-none absolute bottom-0 right-0 h-5 w-5 border-b border-r border-white/40" />
-
-                <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
-                  {heroCards[0] && (
-                    <Link
-                      href={heroCards[0].link_url || "/products"}
-                      className="group sm:col-span-5 relative overflow-hidden rounded-xl border border-white/25 bg-[#062426]/65 backdrop-blur-md shadow-2xl transition-transform duration-300 hover:-translate-y-1"
-                    >
-                      <div className="aspect-[4/3] w-full overflow-hidden">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          src={heroCards[0].image_url}
-                          alt={heroCards[0].title}
-                          className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                        />
-                      </div>
-                      <div className="flex items-center justify-between gap-2 p-3 bg-gradient-to-t from-[#031B1C] via-[#042325]/95 to-[#042325]/80">
-                        <span className="text-xs font-bold leading-snug text-white">
-                          {heroCards[0].title}
-                        </span>
-                        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-white text-[#042B29] transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5">
-                          <ArrowUpRight className="h-3.5 w-3.5" />
-                        </span>
-                      </div>
-                    </Link>
-                  )}
-
-                  <div className="sm:col-span-7 grid grid-cols-2 gap-3">
-                    {heroCards.slice(1, 3).map((item, idx) => (
-                      <Link
-                        key={idx}
-                        href={item.link_url || "/products"}
-                        className="group relative overflow-hidden rounded-xl border border-white/20 bg-[#062426]/60 backdrop-blur-md shadow-xl transition-transform duration-300 hover:-translate-y-1"
-                      >
-                        <div className="aspect-[16/10] w-full overflow-hidden">
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img
-                            src={item.image_url}
-                            alt={item.title}
-                            className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                          />
-                        </div>
-                        <div className="p-2.5 bg-[#042022]/90">
-                          <span className="block text-[11.5px] font-semibold leading-tight text-white line-clamp-2">
-                            {item.title}
-                          </span>
-                        </div>
-                      </Link>
-                    ))}
-                  </div>
-                </div>
-              </div>
             </div>
           </div>
         </div>
       </section>
 
       {/* =====================================================================
-          2. TEAL STATS BAR
-      ====================================================================== */}
-      <section className="bg-[#076D62] bg-teal-stripes text-white">
-        <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8 py-4 sm:py-5">
-          <div className="grid grid-cols-2 lg:grid-cols-4 lg:divide-x lg:divide-white/20">
-            {settings.stats.map((stat, idx) => (
-              <div
-                key={idx}
-                className={`flex items-center justify-start lg:justify-center gap-3 py-3 px-3 sm:px-5 ${
-                  idx < 2 ? "border-b border-white/15 lg:border-b-0" : ""
-                } ${
-                  idx % 2 === 0 ? "border-r border-white/15 lg:border-r-0" : ""
-                }`}
-              >
-                <StatIcon type={stat.icon} />
-                <div className="leading-tight min-w-0">
-                  <div className="text-lg sm:text-[22px] font-extrabold tracking-tight text-white">
-                    {stat.value}
-                  </div>
-                  <div className="text-[11px] sm:text-xs font-medium text-[#CBEBE7]">
-                    {stat.label}
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* =====================================================================
-          3. WHO WE ARE — Airy Editorial Two-Column Split
+          2. WHO WE ARE — Airy Editorial Two-Column Split
       ====================================================================== */}
       <section className="bg-white py-16 sm:py-20 lg:py-24">
         <div className="mx-auto max-w-[1220px] px-4 sm:px-6 lg:px-8">

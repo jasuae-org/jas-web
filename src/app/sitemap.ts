@@ -1,12 +1,16 @@
 import type { MetadataRoute } from "next";
-import { getProductCategories } from "@/lib/cms-store";
+import { getAllProducts, getProductCategories } from "@/lib/cms-store";
 
 const SITE_URL =
   process.env.NEXT_PUBLIC_SITE_URL || "https://www.jasmeuae.com";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const categories = await getProductCategories();
+  const [categories, products] = await Promise.all([
+    getProductCategories(),
+    getAllProducts(),
+  ]);
   const now = new Date();
+  const categorySlugById = new Map(categories.map((c) => [c.id, c.slug]));
 
   const staticRoutes: MetadataRoute.Sitemap = [
     {
@@ -48,5 +52,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.9,
   }));
 
-  return [...staticRoutes, ...categoryRoutes];
+  const productRoutes: MetadataRoute.Sitemap = products
+    .filter((p) => categorySlugById.has(p.category_id))
+    .map((p) => ({
+      url: `${SITE_URL}/products/${categorySlugById.get(p.category_id)}/${p.slug}`,
+      lastModified: p.updated_at ? new Date(p.updated_at) : now,
+      changeFrequency: "weekly",
+      priority: 0.85,
+    }));
+
+  return [...staticRoutes, ...categoryRoutes, ...productRoutes];
 }

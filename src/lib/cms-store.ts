@@ -14,18 +14,22 @@ import type {
   Enquiry,
   EnquiryStatus,
   ProductCategory,
+  ProductItem,
   SiteSettings,
 } from "@/types/cms";
+import { slugify } from "@/lib/utils";
 
 // In-memory runtime fallback store when Supabase env vars are not yet configured
 const memoryStore: {
   settings: SiteSettings;
   categories: ProductCategory[];
+  products: ProductItem[];
   brands: BrandItem[];
   enquiries: Enquiry[];
 } = {
   settings: structuredClone(DEFAULT_SITE_SETTINGS),
   categories: structuredClone(DEFAULT_PRODUCT_CATEGORIES),
+  products: [],
   brands: structuredClone(DEFAULT_BRANDS),
   enquiries: structuredClone(SAMPLE_ENQUIRIES),
 };
@@ -329,5 +333,246 @@ export async function deleteEnquiry(id: string): Promise<void> {
   }
 
   const { error } = await supabase.from("enquiries").delete().eq("id", id);
+  if (error) throw new Error(error.message);
+}
+
+// ============================================================================
+// Products (First-class product detail pages under each category)
+// ============================================================================
+
+function synthesizeVirtualProduct(
+  category: ProductCategory,
+  name: string,
+  index: number
+): ProductItem {
+  const slug = slugify(name);
+  return {
+    id: `virtual:${category.id}:${slug}`,
+    category_id: category.id,
+    slug,
+    name: name.trim(),
+    short_description: "",
+    description: "",
+    image_url: category.image_url,
+    gallery_urls: [],
+    specifications: [],
+    features: [],
+    applications: category.applications || [],
+    brands: category.brands || [],
+    is_active: true,
+    sort_order: index + 1,
+    is_virtual: true,
+  };
+}
+
+function mergeCategoryProducts(
+  category: ProductCategory,
+  dbProducts: ProductItem[],
+  includeInactive = false
+): ProductItem[] {
+  const bySlug = new Map<string, ProductItem>();
+  for (const p of dbProducts) {
+    if (!includeInactive && !p.is_active) continue;
+    bySlug.set(p.slug, p);
+  }
+
+  // Track ALL db slugs (even inactive) so an intentionally hidden DB product isn't resurrected as virtual
+  const allDbSlugs = new Set(dbProducts.map((p) => p.slug));
+
+  const merged: ProductItem[] = [...bySlug.values()];
+  (category.products || []).forEach((name, idx) => {
+    const trimmed = name.trim();
+    if (!trimmed) return;
+    const s = slugify(trimmed);
+    if (!s || allDbSlugs.has(s) || bySlug.has(s)) return;
+    merged.push(synthesizeVirtualProduct(category, trimmed, idx));
+  });
+
+  return merged.sort(
+    (a, b) => a.sort_order - b.sort_order || a.name.localeCompare(b.name)
+  );
+}
+
+export async function getAllProducts(options?: {
+  categoryId?: string;
+  includeInactive?: boolean;
+}): Promise<ProductItem[]> {
+  const includeInactive = Boolean(options?.includeInactive);
+  const categoryId = options?.categoryId;
+
+  const categories = await getProductCategories();
+  const targetCategories = categoryId
+    ? categories.filter((c) => c.id === categoryId)
+    : categories;
+
+  const supabase = includeInactive
+    ? await createSupabaseAuthedServerClient()
+    : createSupabaseAdminClient();
+
+  let dbProducts: ProductItem[] = [];
+  if (!supabase) {
+    dbProducts = categoryId
+      ? memoryStore.products.filter((p) => p.category_id === categoryId)
+      : [...memoryStore.products];
+  } else {
+    let query = supabase
+      .from("products")
+      .select("*")
+      .order("sort_order", { ascending: true })
+      .order("name", { ascending: true });
+    if (categoryId) {
+      query = query.eq("category_id", categoryId);
+    }
+    const { data, error } = await query;
+    // Gracefully fall back if table hasn't been migrated yet in Supabase
+    if (!error && Array.isArray(data)) {
+      dbProducts = data as ProductItem[];
+    }
+  }
+
+  const byCategory = new Map<string, ProductItem[]>();
+  for (const p of dbProducts) {
+    const list = byCategory.get(p.category_id) || [];
+    list.push(p);
+    byCategory.set(p.category_id, list);
+  }
+
+  const result: ProductItem[] = [];
+  for (const cat of targetCategories) {
+    const merged = mergeCategoryProducts(
+      cat,
+      byCategory.get(cat.id) || [],
+      includeInactive
+    );
+    result.push(...merged);
+  }
+  return result;
+}
+
+export async function getProductsForCategory(
+  category: ProductCategory,
+  options?: { includeInactive?: boolean }
+): Promise<ProductItem[]> {
+  const includeInactive = Boolean(options?.includeInactive);
+  const supabase = includeInactive
+    ? await createSupabaseAuthedServerClient()
+    : createSupabaseAdminClient();
+
+  let dbProducts: ProductItem[] = [];
+  if (!supabase) {
+    dbProducts = memoryStore.products.filter(
+      (p) => p.category_id === category.id
+    );
+  } else {
+    const { data, error } = await supabase
+      .from("products")
+      .select("*")
+      .eq("category_id", category.id)
+      .order("sort_order", { ascending: true })
+      .order("name", { ascending: true });
+    if (!error && Array.isArray(data)) {
+      dbProducts = data as ProductItem[];
+    }
+  }
+
+  return mergeCategoryProducts(category, dbProducts, includeInactive);
+}
+
+export async function getProductBySlugs(
+  categorySlug: string,
+  productSlug: string
+): Promise<{
+  category: ProductCategory;
+  product: ProductItem;
+  relatedProducts: ProductItem[];
+} | null> {
+  const category = await getProductCategoryBySlug(categorySlug);
+  if (!category) return null;
+
+  const products = await getProductsForCategory(category);
+  const product = products.find((p) => p.slug === productSlug);
+  if (!product) return null;
+
+  const relatedProducts = products
+    .filter((p) => p.slug !== product.slug)
+    .slice(0, 6);
+
+  return { category, product, relatedProducts };
+}
+
+export async function createProduct(
+  payload: Omit<ProductItem, "id" | "is_virtual">
+): Promise<ProductItem> {
+  const supabase = await createSupabaseAuthedServerClient();
+  const cleanPayload = {
+    ...payload,
+    slug: slugify(payload.slug || payload.name),
+  };
+
+  if (!supabase) {
+    const created: ProductItem = {
+      ...cleanPayload,
+      id: `prod-${Date.now()}`,
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    };
+    memoryStore.products.push(created);
+    return created;
+  }
+
+  const { data, error } = await supabase
+    .from("products")
+    .upsert(cleanPayload, { onConflict: "category_id,slug" })
+    .select()
+    .single();
+
+  if (error || !data) {
+    throw new Error(error?.message || "Failed to save product");
+  }
+  return data as ProductItem;
+}
+
+export async function updateProduct(
+  id: string,
+  patch: Partial<Omit<ProductItem, "is_virtual">>
+): Promise<ProductItem> {
+  const supabase = await createSupabaseAuthedServerClient();
+  const cleanPatch = { ...patch };
+  if (cleanPatch.slug) {
+    cleanPatch.slug = slugify(cleanPatch.slug);
+  }
+
+  if (!supabase) {
+    const idx = memoryStore.products.findIndex((p) => p.id === id);
+    if (idx === -1) throw new Error("Product not found");
+    memoryStore.products[idx] = {
+      ...memoryStore.products[idx],
+      ...cleanPatch,
+      updated_at: new Date().toISOString(),
+    };
+    return memoryStore.products[idx];
+  }
+
+  const { data, error } = await supabase
+    .from("products")
+    .update(cleanPatch)
+    .eq("id", id)
+    .select()
+    .single();
+
+  if (error || !data) {
+    throw new Error(error?.message || "Failed to update product");
+  }
+  return data as ProductItem;
+}
+
+export async function deleteProduct(id: string): Promise<void> {
+  const supabase = await createSupabaseAuthedServerClient();
+  if (!supabase) {
+    memoryStore.products = memoryStore.products.filter((p) => p.id !== id);
+    return;
+  }
+
+  const { error } = await supabase.from("products").delete().eq("id", id);
   if (error) throw new Error(error.message);
 }

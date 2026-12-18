@@ -5,13 +5,13 @@ import {
   ArrowLeft,
   ArrowRight,
   Award,
-  CheckCircle2,
   Layers,
   Phone,
 } from "lucide-react";
 import {
   getProductCategories,
   getProductCategoryBySlug,
+  getProductsForCategory,
   getSiteSettings,
 } from "@/lib/cms-store";
 import { Badge, Card } from "@/components/ui/Primitives";
@@ -65,6 +65,8 @@ export default async function CategoryDetailPage({
   ]);
 
   if (!category) notFound();
+
+  const categoryProducts = await getProductsForCategory(category);
 
   const related = allCategories
     .filter((c) => c.id !== category.id)
@@ -154,23 +156,54 @@ export default async function CategoryDetailPage({
           {/* Products Included */}
           <div className="lg:col-span-8 space-y-6">
             <Card className="p-6 sm:p-8">
-              <div className="flex items-center gap-2.5 mb-5">
-                <Layers className="h-5 w-5 text-[#0B7A6E]" />
-                <h2 className="text-xl font-extrabold text-[#0D1B1A]">
-                  Products Included ({category.products.length})
-                </h2>
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-5">
+                <div className="flex items-center gap-2.5">
+                  <Layers className="h-5 w-5 text-[#0B7A6E]" />
+                  <h2 className="text-xl font-extrabold text-[#0D1B1A]">
+                    Products Included ({categoryProducts.length})
+                  </h2>
+                </div>
+                <span className="text-xs font-medium text-[#5E7471]">
+                  Select any product for specifications &amp; details
+                </span>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {category.products.map((product) => (
-                  <div
-                    key={product}
-                    className="flex items-center gap-2.5 rounded-xl border border-[#E8F0EE] bg-[#F8FAFA] px-4 py-3 text-sm font-medium text-[#1A302E]"
-                  >
-                    <CheckCircle2 className="h-4 w-4 text-[#0B7A6E] shrink-0" />
-                    <span>{product}</span>
-                  </div>
-                ))}
+              <div className="grid grid-cols-2 gap-3 sm:gap-3.5">
+                {categoryProducts.map((product) => {
+                  const thumb = product.image_url || category.image_url;
+                  return (
+                    <Link
+                      key={product.slug}
+                      href={`/products/${category.slug}/${product.slug}`}
+                      className="group flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-3.5 rounded-xl border border-[#E2EAE9] bg-[#F8FAFA] p-2.5 sm:p-3 hover:border-[#0B7A6E]/50 hover:bg-white hover:shadow-md transition-all"
+                    >
+                      <div className="aspect-[4/3] sm:aspect-auto sm:h-16 sm:w-16 shrink-0 overflow-hidden rounded-lg border border-[#E4ECEA] bg-[#EDF2F1]">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={thumb}
+                          alt={product.name}
+                          className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-300"
+                        />
+                      </div>
+                      <div className="min-w-0 flex-1 flex flex-col justify-between">
+                        <h3 className="text-xs sm:text-sm font-bold text-[#132927] group-hover:text-[#0B7A6E] leading-snug line-clamp-2">
+                          {product.name}
+                        </h3>
+                        {product.short_description ? (
+                          <p className="mt-0.5 text-[11px] sm:text-xs text-[#5B706D] line-clamp-1">
+                            {product.short_description}
+                          </p>
+                        ) : (
+                          <span className="mt-1 inline-flex items-center gap-1 text-[10px] sm:text-[11px] font-semibold text-[#0B7A6E]">
+                            View Details
+                            <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5" />
+                          </span>
+                        )}
+                      </div>
+                      <ArrowRight className="hidden sm:block h-4 w-4 text-[#89A29F] group-hover:text-[#0B7A6E] group-hover:translate-x-0.5 transition-all shrink-0" />
+                    </Link>
+                  );
+                })}
               </div>
             </Card>
 
@@ -253,14 +286,14 @@ export default async function CategoryDetailPage({
             </Link>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+          <div className="grid grid-cols-2 md:grid-cols-3 gap-3 sm:gap-5">
             {related.map((cat) => (
               <Link
                 key={cat.id}
                 href={`/products/${cat.slug}`}
-                className="group overflow-hidden rounded-xl border border-[#E2EAE9] bg-white shadow-xs hover:border-[#0B7A6E]/40 hover:shadow-md transition-all"
+                className="group overflow-hidden rounded-xl border border-[#E2EAE9] bg-white shadow-xs hover:border-[#0B7A6E]/40 hover:shadow-md transition-all flex flex-col"
               >
-                <div className="aspect-[16/10] overflow-hidden bg-[#EDF2F1]">
+                <div className="aspect-[4/3] sm:aspect-[16/10] overflow-hidden bg-[#EDF2F1]">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={cat.image_url}
@@ -268,11 +301,11 @@ export default async function CategoryDetailPage({
                     className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-500"
                   />
                 </div>
-                <div className="p-4 flex items-center justify-between gap-2">
-                  <span className="text-sm font-bold text-[#0D1B1A] group-hover:text-[#0B7A6E]">
+                <div className="p-2.5 sm:p-4 flex-1 flex items-center justify-between gap-1.5 sm:gap-2">
+                  <span className="text-xs sm:text-sm font-bold text-[#0D1B1A] group-hover:text-[#0B7A6E] line-clamp-2 leading-snug">
                     {cat.name}
                   </span>
-                  <ArrowRight className="h-4 w-4 text-[#0B7A6E] shrink-0" />
+                  <ArrowRight className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-[#0B7A6E] shrink-0" />
                 </div>
               </Link>
             ))}

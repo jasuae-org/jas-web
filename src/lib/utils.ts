@@ -5,6 +5,14 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
+export function slugify(text: string): string {
+  return text
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/(^-|-$)/g, "");
+}
+
 /**
  * Interleaves long and short items (longest, shortest, 2nd-longest, 2nd-shortest...)
  * so flex-wrap pill rows stay balanced instead of clumping short pills on top

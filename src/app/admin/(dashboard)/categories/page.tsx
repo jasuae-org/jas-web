@@ -1,7 +1,8 @@
 "use client";
 
+import Link from "next/link";
 import { useMemo, useState, type FormEvent } from "react";
-import { Pencil, Plus, Save, Search, Star, Trash2 } from "lucide-react";
+import { Package, Pencil, Plus, Save, Search, Star, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Primitives";
 import { Input, Textarea } from "@/components/ui/FormFields";
@@ -188,9 +189,18 @@ export default function AdminCategoriesPage() {
               <p className="text-xs text-[#5B706D] mt-1 line-clamp-2">
                 {cat.description}
               </p>
-              <p className="mt-2 text-[11px] font-medium text-[#0B7A6E]">
-                {cat.products.length} products • {cat.brands.length} brands
-              </p>
+              <div className="mt-2 flex items-center justify-between gap-2">
+                <p className="text-[11px] font-medium text-[#0B7A6E]">
+                  {cat.products.length} products • {cat.brands.length} brands
+                </p>
+                <Link
+                  href={`/admin/products?category=${cat.id}`}
+                  className="inline-flex items-center gap-1 text-[11px] font-bold text-[#042B29] hover:text-[#0B7A6E] transition-colors"
+                >
+                  <Package className="h-3 w-3" />
+                  Manage Products
+                </Link>
+              </div>
 
               <div className="mt-auto pt-4 flex items-center justify-between gap-2 border-t border-[#EFF4F3]">
                 <button

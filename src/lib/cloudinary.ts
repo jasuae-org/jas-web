@@ -36,3 +36,16 @@ export function extractCloudinaryPublicId(url: string): string | null {
     return null;
   }
 }
+
+/**
+ * Injects Cloudinary f_auto,q_auto delivery optimization for smooth video streaming.
+ */
+export function optimizeCloudinaryVideoUrl(url: string): string {
+  if (!url || !url.includes("res.cloudinary.com") || !url.includes("/video/upload/")) {
+    return url;
+  }
+  if (url.includes("/video/upload/f_auto")) {
+    return url;
+  }
+  return url.replace("/video/upload/", "/video/upload/f_auto,q_auto/");
+}

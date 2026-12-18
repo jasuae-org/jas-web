@@ -17,10 +17,10 @@ import type { SiteSettings } from "@/types/cms";
 
 const QUICK_LINKS = [
   { href: "/", label: "Home" },
-  { href: "/about", label: "About JAS Middle East" },
-  { href: "/products", label: "All 19 Product Categories" },
-  { href: "/partners", label: "Global Brand Portfolio" },
-  { href: "/contact", label: "Contact & Request Quote" },
+  { href: "/about", label: "About" },
+  { href: "/products", label: "Products" },
+  { href: "/partners", label: "Brands" },
+  { href: "/contact", label: "Contact" },
 ];
 
 const TOP_CATEGORIES = [
@@ -43,6 +43,10 @@ export function Footer({ initialSettings }: { initialSettings?: SiteSettings }) 
   const [openSection, setOpenSection] = useState<string | null>(null);
 
   if (pathname.startsWith("/admin")) return null;
+
+  const pathParts = pathname.split("/").filter(Boolean);
+  const isProductDetailPage =
+    pathParts[0] === "products" && pathParts.length >= 3;
 
   const phone = settings?.phone || "+971 50 199 3476";
   const email = settings?.email || "sales@jasmeuae.com";
@@ -202,7 +206,12 @@ export function Footer({ initialSettings }: { initialSettings?: SiteSettings }) 
       </div>
 
       {/* Bottom Legal Bar */}
-      <div className="border-t border-white/10 bg-[#031F1D] pb-24 sm:pb-0">
+      <div
+        className={cn(
+          "border-t border-white/10 bg-[#031F1D]",
+          !isProductDetailPage && "pb-24 sm:pb-0"
+        )}
+      >
         <div className="mx-auto flex max-w-[1280px] items-center justify-center px-4 sm:px-6 lg:px-8 py-4 text-xs text-[#8AA5A2]">
           <p className="text-center">
             © {new Date().getFullYear()} JAS Middle East Building &amp;

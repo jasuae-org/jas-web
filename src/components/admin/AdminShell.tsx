@@ -11,6 +11,7 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
+  Package,
   Settings,
   X,
 } from "lucide-react";
@@ -20,6 +21,7 @@ import {
   useBrands,
   useEnquiries,
   useProductCategories,
+  useProducts,
 } from "@/lib/queries";
 import { cn } from "@/lib/utils";
 
@@ -29,6 +31,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
   const { data: categories = [] } = useProductCategories();
+  const { data: products = [] } = useProducts({ includeInactive: true });
   const { data: brands = [] } = useBrands();
   const { data: enquiries = [] } = useEnquiries();
 
@@ -53,6 +56,12 @@ export function AdminShell({ children }: { children: ReactNode }) {
       label: "Product Categories",
       icon: Layers,
       badge: categories.length || undefined,
+    },
+    {
+      href: "/admin/products",
+      label: "Products",
+      icon: Package,
+      badge: products.length || undefined,
     },
     {
       href: "/admin/brands",
