@@ -5,36 +5,25 @@ import Link from "next/link";
 import {
   ArrowRight,
   ArrowUpRight,
-  Building2,
-  Check,
   CheckCircle2,
   Clock,
   Mail,
   MapPin,
-  Minus,
   Phone,
   Play,
-  Plus,
-  Wrench,
 } from "lucide-react";
 import {
   useBrands,
   useProductCategories,
   useSiteSettings,
 } from "@/lib/queries";
-import {
-  HOME_FAQS,
-  INDUSTRIES_LIST,
-  PROCUREMENT_STEPS,
-  SERVICES_LIST,
-  UAE_EMIRATES,
-} from "@/data/seed";
 import { FeaturedBrandMark } from "@/components/home/BrandWordmarks";
 import { CategoryCarousel } from "@/components/home/CategoryCarousel";
 import { Modal } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/Button";
 import { QuoteModal } from "@/components/forms/QuoteModal";
-import { interleaveByLength } from "@/lib/utils";
+import { WhatsAppIcon } from "@/components/ui/WhatsAppIcon";
+import { interleaveByLength, toTelHref, toWhatsAppHref } from "@/lib/utils";
 import type { BrandItem, ProductCategory, SiteSettings } from "@/types/cms";
 
 const MARQUEE_ITEMS = [
@@ -50,29 +39,6 @@ const MARQUEE_ITEMS = [
   "Paints & Coatings",
   "Advanced Construction",
   "Industrial Consumables",
-];
-
-const PROMISE_ITEMS = [
-  {
-    title: "Recognized Global Brands",
-    description:
-      "Products sourced from established international and regional manufacturers trusted across UAE projects.",
-  },
-  {
-    title: "Competitive Commercial Value",
-    description:
-      "Cost-effective project and bulk pricing without compromising material suitability or specification.",
-  },
-  {
-    title: "Fast Quotations & Sourcing",
-    description:
-      "Responsive Dubai sales desk for BOQ pricing, product alternatives, and specialized sourcing support.",
-  },
-  {
-    title: "Consolidated UAE Supply",
-    description:
-      "Combine 19+ construction and maintenance categories under one dependable supplier and delivery schedule.",
-  },
 ];
 
 export function HomeClient({
@@ -91,7 +57,6 @@ export function HomeClient({
 
   const [overviewOpen, setOverviewOpen] = useState(false);
   const [quoteOpen, setQuoteOpen] = useState(false);
-  const [openFaq, setOpenFaq] = useState<number>(0);
   const [brandFilter, setBrandFilter] = useState<string>("All");
 
   const featuredCategories = categories.filter((c) => c.is_featured);
@@ -152,26 +117,8 @@ export function HomeClient({
         ].slice(0, 12)
       : brands.filter((b) => activeBrandMatcher(b.category_group)).slice(0, 12);
 
-  const faqJsonLd = {
-    "@context": "https://schema.org",
-    "@type": "FAQPage",
-    mainEntity: HOME_FAQS.map((f) => ({
-      "@type": "Question",
-      name: f.question,
-      acceptedAnswer: {
-        "@type": "Answer",
-        text: f.answer,
-      },
-    })),
-  };
-
   return (
     <>
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }}
-      />
-
       {/* =====================================================================
           1. HERO SECTION — Preserved Exactly as Approved
       ====================================================================== */}
@@ -316,47 +263,7 @@ export function HomeClient({
       </section>
 
       {/* =====================================================================
-          5. THE PROMISE — Editorial Split + 2x2 Hairline Checklist
-      ====================================================================== */}
-      <section className="bg-white py-16 sm:py-20 lg:py-24">
-        <div className="mx-auto max-w-[1220px] px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start">
-            <div className="lg:col-span-4">
-              <span className="block text-[11px] font-semibold uppercase tracking-[0.18em] text-[#647B78] mb-3">
-                THE PROMISE
-              </span>
-              <h2 className="text-3xl sm:text-4xl lg:text-[44px] font-extrabold leading-[1.08] tracking-[-0.03em] text-[#0D1B1A]">
-                One supplier for{" "}
-                <span className="text-[#0B7A6E]">the whole project</span>
-              </h2>
-            </div>
-
-            <div className="lg:col-span-8 grid grid-cols-1 sm:grid-cols-2 gap-x-10 gap-y-8">
-              {PROMISE_ITEMS.map((item) => (
-                <div
-                  key={item.title}
-                  className="flex items-start gap-4 pb-7 border-b border-[#E6EEEC]"
-                >
-                  <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#042B29] text-[#35C6B3]">
-                    <Check className="h-4 w-4 stroke-[2.6]" />
-                  </span>
-                  <div>
-                    <h3 className="text-base font-bold text-[#0D1B1A]">
-                      {item.title}
-                    </h3>
-                    <p className="mt-1.5 text-sm leading-relaxed text-[#526765]">
-                      {item.description}
-                    </p>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* =====================================================================
-          6. FEATURED CATEGORIES — Dwell-and-Slide Smooth Showcase + All 19
+          5. FEATURED CATEGORIES — Dwell-and-Slide Smooth Showcase + All 19
       ====================================================================== */}
       <section className="bg-gradient-to-b from-[#EFF6F5] via-[#F7FAFA] to-white py-16 sm:py-20 lg:py-24">
         <div className="mx-auto max-w-[1220px] px-4 sm:px-6 lg:px-8">
@@ -398,259 +305,9 @@ export function HomeClient({
       </section>
 
       {/* =====================================================================
-          7. HOW WE SUPPLY — 4-Step Clear Route
+          6. OUR BRAND PORTFOLIO — Interactive Swiss Architectural Brand Wall
       ====================================================================== */}
-      <section className="bg-white py-16 sm:py-20 lg:py-24">
-        <div className="mx-auto max-w-[1220px] px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-end mb-10 sm:mb-12">
-            <div className="lg:col-span-7">
-              <span className="block text-[11px] font-semibold uppercase tracking-[0.18em] text-[#647B78] mb-3">
-                HOW WE SUPPLY
-              </span>
-              <h2 className="text-3xl sm:text-4xl lg:text-[46px] font-extrabold leading-[1.06] tracking-[-0.03em] text-[#0D1B1A]">
-                One clear route.
-                <span className="block text-[#0B7A6E]">No guesswork.</span>
-              </h2>
-              <p className="mt-4 max-w-xl text-sm sm:text-[15px] leading-relaxed text-[#526765]">
-                Our Dubai procurement workflow keeps civil, MEP, fit-out, and
-                maintenance teams supplied on schedule without chasing dozens of
-                separate vendors.
-              </p>
-            </div>
-
-            <div className="lg:col-span-5 lg:text-right">
-              <span className="block text-[11px] font-bold uppercase tracking-[0.16em] text-[#0D1B1A] mb-2">
-                COMMONLY SUPPLIED TO
-              </span>
-              <p className="text-sm leading-relaxed text-[#58706D]">
-                Contractors, MEP Teams, Real Estate Developers, Facility
-                Management, Interior Fit-Out, Fabrication &amp; Warehousing
-              </p>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-            {PROCUREMENT_STEPS.map((step) => (
-              <div
-                key={step.title}
-                className="rounded-2xl border border-[#E6EEEC] bg-white p-6 shadow-[0_6px_24px_rgba(4,43,41,0.04)] hover:border-[#0B7A6E]/35 transition-colors"
-              >
-                <span className="mb-5 inline-flex h-9 w-9 items-center justify-center rounded-full bg-[#042B29] text-[#35C6B3]">
-                  <Check className="h-4 w-4 stroke-[2.6]" />
-                </span>
-                <h3 className="text-lg font-extrabold text-[#0D1B1A]">
-                  {step.title}
-                </h3>
-                <p className="mt-2 text-xs sm:text-[13.5px] leading-relaxed text-[#556B68]">
-                  {step.description}
-                </p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* =====================================================================
-          8. UAE-WIDE DELIVERY — Floating Dark Rounded-3xl Showcase Container
-      ====================================================================== */}
-      <section className="bg-white py-6 sm:py-10">
-        <div className="mx-auto max-w-[1220px] px-4 sm:px-6 lg:px-8">
-          <div className="rounded-[28px] bg-[#042B29] bg-dark-stripes px-6 py-10 sm:px-10 sm:py-14 lg:px-14 lg:py-16 text-white shadow-2xl">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
-              {/* Left Big Typography & White Pill CTA */}
-              <div className="lg:col-span-6 space-y-5">
-                <span className="block text-[11px] font-semibold uppercase tracking-[0.18em] text-[#9ED9D1]">
-                  UAE-WIDE SUPPLY NETWORK
-                </span>
-                <h2 className="text-3xl sm:text-4xl lg:text-[44px] font-extrabold leading-[1.08] tracking-[-0.025em]">
-                  We deliver materials{" "}
-                  <span className="text-[#35C6B3]">
-                    across all seven Emirates
-                  </span>
-                </h2>
-                <p className="text-sm sm:text-[15px] text-[#BDD3D0] max-w-md leading-relaxed">
-                  Direct site, warehouse, and workshop dispatch coordinated from
-                  our Deira, Dubai trading hub.
-                </p>
-                <div className="pt-2">
-                  <button
-                    type="button"
-                    onClick={() => setQuoteOpen(true)}
-                    className="inline-flex h-12 items-center gap-2 rounded-full bg-white px-6 text-sm font-bold text-[#042B29] hover:bg-[#35C6B3] transition-colors cursor-pointer"
-                  >
-                    Request Site Delivery
-                    <ArrowUpRight className="h-4 w-4" />
-                  </button>
-                </div>
-              </div>
-
-              {/* Right 3 Checkmark Steps + 7 Emirates Pills */}
-              <div className="lg:col-span-6 lg:border-l lg:border-white/15 lg:pl-10 space-y-6">
-                <div className="divide-y divide-white/12">
-                  {[
-                    {
-                      title: "Fast Quotation",
-                      desc: "Send your BOQ or item list for rapid commercial pricing",
-                    },
-                    {
-                      title: "Consolidated Dispatch",
-                      desc: "Combine hardware, MEP, safety, tools & protection in one shipment",
-                    },
-                    {
-                      title: "Scheduled Delivery",
-                      desc: "Coordinated logistics matched to your project site timelines",
-                    },
-                  ].map((row) => (
-                    <div
-                      key={row.title}
-                      className="flex items-start gap-3.5 py-4 first:pt-0"
-                    >
-                      <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-[#35C6B3]/50 text-[#35C6B3]">
-                        <Check className="h-3.5 w-3.5" />
-                      </span>
-                      <div>
-                        <h3 className="text-sm font-bold text-white">
-                          {row.title}
-                        </h3>
-                        <p className="text-xs text-[#A8C4C0] mt-0.5">
-                          {row.desc}
-                        </p>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-
-                {/* 7 Emirates Pills */}
-                <div className="flex flex-wrap gap-2 pt-1">
-                  {UAE_EMIRATES.map((emirate) => (
-                    <span
-                      key={emirate}
-                      className="rounded-full border border-white/20 bg-white/5 px-3.5 py-1.5 text-xs font-medium text-[#D5E7E4]"
-                    >
-                      {emirate}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* =====================================================================
-          9. INDUSTRIES & SERVICES — Stacked White Cards + Architectural Visual
-      ====================================================================== */}
-      <section className="bg-white py-16 sm:py-20 lg:py-24">
-        <div className="mx-auto max-w-[1220px] px-4 sm:px-6 lg:px-8">
-          <div className="mb-10">
-            <span className="block text-[11px] font-semibold uppercase tracking-[0.18em] text-[#647B78] mb-2.5">
-              SECTORS &amp; CAPABILITIES
-            </span>
-            <h2 className="text-3xl sm:text-4xl lg:text-[44px] font-extrabold leading-[1.08] tracking-[-0.03em] text-[#0D1B1A]">
-              Complete Project Supply{" "}
-              <span className="text-[#0B7A6E]">in Dubai &amp; UAE</span>
-            </h2>
-          </div>
-
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-            {/* Left Stacked Editorial Info Cards */}
-            <div className="lg:col-span-7 flex flex-col gap-5">
-              <div className="rounded-2xl border border-[#E5EEEC] bg-white p-5 sm:p-7 shadow-[0_4px_20px_rgba(4,43,41,0.04)]">
-                <div className="flex flex-col sm:flex-row sm:items-start gap-3.5 sm:gap-4">
-                  <div className="flex items-center gap-3 sm:block">
-                    <span className="flex h-10 w-10 sm:h-11 sm:w-11 shrink-0 items-center justify-center rounded-full bg-[#0B7A6E]/10 text-[#0B7A6E]">
-                      <Wrench className="h-5 w-5" />
-                    </span>
-                    <h3 className="text-base sm:hidden font-extrabold text-[#0D1B1A]">
-                      Our Value-Added Supply Services
-                    </h3>
-                  </div>
-                  <div className="space-y-3 flex-1">
-                    <h3 className="hidden sm:block text-lg font-extrabold text-[#0D1B1A]">
-                      Our Value-Added Supply Services
-                    </h3>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2.5">
-                      {SERVICES_LIST.map((srv) => (
-                        <div key={srv.id} className="text-xs sm:text-[13px]">
-                          <span className="font-bold text-[#042B29]">
-                            {srv.title}:
-                          </span>{" "}
-                          <span className="text-[#556B68]">
-                            {srv.description.split(".")[0]}.
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <div className="rounded-2xl border border-[#E5EEEC] bg-white p-5 sm:p-7 shadow-[0_4px_20px_rgba(4,43,41,0.04)]">
-                <div className="flex flex-col sm:flex-row sm:items-start gap-3.5 sm:gap-4">
-                  <div className="flex items-center gap-3 sm:block">
-                    <span className="flex h-10 w-10 sm:h-11 sm:w-11 shrink-0 items-center justify-center rounded-full bg-[#042B29]/8 text-[#042B29]">
-                      <Building2 className="h-5 w-5" />
-                    </span>
-                    <h3 className="text-base sm:hidden font-extrabold text-[#0D1B1A]">
-                      11+ Industries We Support
-                    </h3>
-                  </div>
-                  <div className="space-y-3 flex-1">
-                    <h3 className="hidden sm:block text-lg font-extrabold text-[#0D1B1A]">
-                      11+ Industries We Support
-                    </h3>
-                    <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-                      {interleaveByLength(INDUSTRIES_LIST, (i) => i.title).map(
-                        (ind) => (
-                          <span
-                            key={ind.id}
-                            className="inline-flex items-center rounded-full border border-[#DCE7E5] bg-[#F7FAFA] px-2.5 py-1 sm:px-3 text-[11px] sm:text-xs font-semibold text-[#1D3331] whitespace-nowrap"
-                          >
-                            {ind.title}
-                          </span>
-                        )
-                      )}
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Right Framed Architectural Photo */}
-            <div className="lg:col-span-5 relative overflow-hidden rounded-2xl border border-[#E5EEEC] bg-[#EEF4F3] min-h-[280px] shadow-[0_6px_24px_rgba(4,43,41,0.05)]">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={settings.about_image_url}
-                alt="Modern Commercial Construction in Dubai Supplied by JAS Middle East"
-                className="h-full w-full object-cover"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-[#042B29]/70 via-transparent to-transparent" />
-              <div className="absolute bottom-4 left-4 right-4 flex items-center justify-between gap-3 rounded-xl bg-[#042B29]/90 px-4 py-3 text-white backdrop-blur-md">
-                <div>
-                  <p className="text-xs font-bold text-[#35C6B3]">
-                    One-Stop UAE Procurement
-                  </p>
-                  <p className="text-[11px] text-[#C8DEDA]">
-                    Contractors • MEP • Fit-Out • Facility Management
-                  </p>
-                </div>
-                <Link
-                  href="/about"
-                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white text-[#042B29] hover:bg-[#35C6B3] transition-colors"
-                  aria-label="Learn more about JAS Middle East"
-                >
-                  <ArrowUpRight className="h-4 w-4" />
-                </Link>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* =====================================================================
-          10. OUR BRAND PORTFOLIO — Interactive Swiss Architectural Brand Wall
-      ====================================================================== */}
-      <section className="bg-[#F5F8F7] border-y border-[#E2ECEA] py-16 sm:py-20 lg:py-24">
+      <section className="bg-[#F4F8F7] border-y border-[#E2ECEA] py-16 sm:py-20 lg:py-24">
         <div className="mx-auto max-w-[1220px] px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-8 sm:mb-10">
             <div className="max-w-xl">
@@ -737,115 +394,9 @@ export function HomeClient({
       </section>
 
       {/* =====================================================================
-          11. PROCUREMENT FAQ — Sticky Sidebar + Numbered Accordion Cards
+          7. GET IN TOUCH — Architectural Split Band with Dubai Skyline
       ====================================================================== */}
-      <section className="bg-white py-16 sm:py-20 lg:py-24">
-        <div className="mx-auto max-w-[1220px] px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start">
-            {/* Left Sticky Intro & Direct Desk Card */}
-            <div className="lg:col-span-4 lg:sticky lg:top-28 space-y-6">
-              <div>
-                <span className="block text-[11px] font-semibold uppercase tracking-[0.18em] text-[#647B78] mb-2.5">
-                  PROCUREMENT FAQ
-                </span>
-                <h2 className="text-3xl sm:text-4xl font-extrabold leading-[1.08] tracking-[-0.03em] text-[#0D1B1A]">
-                  Common questions{" "}
-                  <span className="text-[#0B7A6E]">answered.</span>
-                </h2>
-                <p className="mt-3 text-sm leading-relaxed text-[#526765]">
-                  Everything contractors, procurement engineers, and facility
-                  managers need to know about sourcing with JAS Middle East.
-                </p>
-              </div>
-
-              <div className="rounded-2xl bg-[#042B29] p-6 text-white space-y-4">
-                <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#35C6B3]">
-                  Have a Project BOQ?
-                </p>
-                <p className="text-sm text-[#C6DCD9] leading-relaxed">
-                  Speak directly with our Dubai commercial team for pricing,
-                  stock checks, or approved brand alternatives.
-                </p>
-                <div className="flex flex-wrap items-center gap-2.5 pt-1">
-                  <button
-                    type="button"
-                    onClick={() => setQuoteOpen(true)}
-                    className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-[#35C6B3] px-4 text-xs font-bold text-[#042B29] hover:bg-white transition-colors cursor-pointer"
-                  >
-                    Send BOQ / Enquiry
-                    <ArrowUpRight className="h-3.5 w-3.5" />
-                  </button>
-                  <a
-                    href={`tel:${settings.phone.replace(/\s+/g, "")}`}
-                    className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-white/25 px-3.5 text-xs font-semibold text-white hover:bg-white/10 transition-colors"
-                  >
-                    <Phone className="h-3.5 w-3.5 text-[#35C6B3]" />
-                    {settings.phone}
-                  </a>
-                </div>
-              </div>
-            </div>
-
-            {/* Right Numbered Accordion Stack */}
-            <div className="lg:col-span-8 space-y-3">
-              {HOME_FAQS.map((faq, idx) => {
-                const isOpen = openFaq === idx;
-                return (
-                  <div
-                    key={faq.question}
-                    className={`rounded-2xl border transition-all ${
-                      isOpen
-                        ? "border-[#0B7A6E]/45 bg-[#F8FCFB] shadow-[0_6px_22px_rgba(4,43,41,0.05)]"
-                        : "border-[#E4EEEC] bg-white hover:border-[#C5D8D5]"
-                    }`}
-                  >
-                    <button
-                      type="button"
-                      onClick={() => setOpenFaq(isOpen ? -1 : idx)}
-                      className="flex w-full items-center justify-between gap-4 p-5 sm:p-6 text-left cursor-pointer"
-                      aria-expanded={isOpen}
-                    >
-                      <div className="flex items-start gap-3.5">
-                        <span className="mt-0.5 text-xs font-extrabold tracking-wider text-[#0B7A6E]">
-                          {String(idx + 1).padStart(2, "0")}
-                        </span>
-                        <span className="text-sm sm:text-[15.5px] font-bold text-[#0D1B1A]">
-                          {faq.question}
-                        </span>
-                      </div>
-                      <span
-                        className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full transition-colors ${
-                          isOpen
-                            ? "bg-[#042B29] text-[#35C6B3]"
-                            : "bg-[#F0F6F5] text-[#042B29]"
-                        }`}
-                      >
-                        {isOpen ? (
-                          <Minus className="h-3.5 w-3.5" />
-                        ) : (
-                          <Plus className="h-3.5 w-3.5" />
-                        )}
-                      </span>
-                    </button>
-                    {isOpen && (
-                      <div className="px-5 sm:px-6 pb-5 sm:pb-6 pl-12 sm:pl-14">
-                        <p className="text-sm leading-relaxed text-[#4C605E]">
-                          {faq.answer}
-                        </p>
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* =====================================================================
-          12. GET IN TOUCH — Architectural Split Band with Dubai Skyline
-      ====================================================================== */}
-      <section className="bg-[#F4F7F6] border-t border-[#E2ECEA] overflow-hidden">
+      <section className="bg-white overflow-hidden">
         <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch">
             {/* Left Commercial Contact Hub */}
@@ -864,16 +415,16 @@ export function HomeClient({
                 </p>
               </div>
 
-              {/* Crisp 2x2 Architectural Contact Grid */}
+              {/* Crisp Architectural Contact Grid */}
               <div className="grid grid-cols-1 sm:grid-cols-2 border-t border-[#DCE6E4]">
                 <a
-                  href={`tel:${settings.phone.replace(/\s+/g, "")}`}
+                  href={toTelHref(settings.phone)}
                   className="group flex items-start gap-3.5 py-5 sm:pr-6 border-b border-[#DCE6E4]"
                 >
                   <Phone className="h-4 w-4 text-[#0B7A6E] mt-1 shrink-0" />
                   <div>
                     <span className="block text-[11px] font-semibold uppercase tracking-wider text-[#647B78]">
-                      Phone / WhatsApp
+                      Phone
                     </span>
                     <span className="mt-0.5 block text-base font-extrabold text-[#0D1B1A] group-hover:text-[#0B7A6E] transition-colors">
                       {settings.phone}
@@ -882,8 +433,28 @@ export function HomeClient({
                 </a>
 
                 <a
-                  href={`mailto:${settings.email}`}
+                  href={toWhatsAppHref(
+                    settings.mobile || settings.phone,
+                    "Hello JAS Middle East, I would like to request a quotation for construction materials."
+                  )}
+                  target="_blank"
+                  rel="noopener noreferrer"
                   className="group flex items-start gap-3.5 py-5 sm:pl-6 sm:border-l border-b border-[#DCE6E4]"
+                >
+                  <WhatsAppIcon className="h-4 w-4 text-[#1EA851] mt-1 shrink-0" />
+                  <div>
+                    <span className="block text-[11px] font-semibold uppercase tracking-wider text-[#647B78]">
+                      WhatsApp
+                    </span>
+                    <span className="mt-0.5 block text-base font-extrabold text-[#0D1B1A] group-hover:text-[#1EA851] transition-colors">
+                      {settings.mobile || settings.phone}
+                    </span>
+                  </div>
+                </a>
+
+                <a
+                  href={`mailto:${settings.email}`}
+                  className="group flex items-start gap-3.5 py-5 sm:pr-6 border-b border-[#DCE6E4]"
                 >
                   <Mail className="h-4 w-4 text-[#0B7A6E] mt-1 shrink-0" />
                   <div>
@@ -896,18 +467,6 @@ export function HomeClient({
                   </div>
                 </a>
 
-                <div className="flex items-start gap-3.5 py-5 sm:pr-6 border-b border-[#DCE6E4]">
-                  <MapPin className="h-4 w-4 text-[#0B7A6E] mt-1 shrink-0" />
-                  <div>
-                    <span className="block text-[11px] font-semibold uppercase tracking-wider text-[#647B78]">
-                      Dubai Office
-                    </span>
-                    <span className="mt-0.5 block text-sm font-bold text-[#0D1B1A]">
-                      {settings.address}
-                    </span>
-                  </div>
-                </div>
-
                 <div className="flex items-start gap-3.5 py-5 sm:pl-6 sm:border-l border-b border-[#DCE6E4]">
                   <Clock className="h-4 w-4 text-[#0B7A6E] mt-1 shrink-0" />
                   <div>
@@ -916,6 +475,18 @@ export function HomeClient({
                     </span>
                     <span className="mt-0.5 block text-sm font-bold text-[#0D1B1A]">
                       Mon–Sat, 8:00 AM – 6:30 PM
+                    </span>
+                  </div>
+                </div>
+
+                <div className="flex items-start gap-3.5 py-5 sm:col-span-2 border-b border-[#DCE6E4]">
+                  <MapPin className="h-4 w-4 text-[#0B7A6E] mt-1 shrink-0" />
+                  <div>
+                    <span className="block text-[11px] font-semibold uppercase tracking-wider text-[#647B78]">
+                      Dubai Office
+                    </span>
+                    <span className="mt-0.5 block text-sm font-bold text-[#0D1B1A]">
+                      {settings.address}
                     </span>
                   </div>
                 </div>

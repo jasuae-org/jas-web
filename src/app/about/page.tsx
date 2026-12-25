@@ -1,52 +1,16 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import {
-  ArrowUpRight,
-  Building2,
-  Check,
-  Compass,
-  Eye,
-  Package,
-  Repeat,
-  Search,
-  Target,
-  Truck,
-} from "lucide-react";
+import { Check, Eye, Target } from "lucide-react";
 import { getSiteSettings } from "@/lib/cms-store";
-import {
-  CUSTOMER_TYPES,
-  INDUSTRIES_LIST,
-  SERVICES_LIST,
-  UAE_EMIRATES,
-  WHY_CHOOSE_FULL,
-} from "@/data/seed";
+import { INDUSTRIES_LIST } from "@/data/seed";
 
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "About JAS Middle East | Construction & Industrial Supply Partner UAE",
   description:
-    "Learn about JAS Middle East Building & Construction Materials Trading LLC in Dubai, UAE — our vision, mission, core values, product philosophy, services, and 11+ industries served.",
+    "Learn about JAS Middle East Building & Construction Materials Trading LLC in Dubai, UAE — our company profile, vision, mission, product philosophy, and 11+ industries served.",
   alternates: { canonical: "/about" },
 };
-
-function ServiceIcon({ name }: { name: string }) {
-  const cls = "h-5 w-5 text-[#35C6B3]";
-  switch (name) {
-    case "building":
-      return <Building2 className={cls} />;
-    case "package":
-      return <Package className={cls} />;
-    case "repeat":
-      return <Repeat className={cls} />;
-    case "truck":
-      return <Truck className={cls} />;
-    case "compass":
-      return <Compass className={cls} />;
-    default:
-      return <Search className={cls} />;
-  }
-}
 
 export default async function AboutPage() {
   const settings = await getSiteSettings();
@@ -128,7 +92,7 @@ export default async function AboutPage() {
       </section>
 
       {/* Vision & Mission */}
-      <section className="bg-gradient-to-b from-[#EFF6F5] to-white py-16 sm:py-20">
+      <section className="bg-[#F4F8F7] border-y border-[#E2ECEA] py-16 sm:py-20">
         <div className="mx-auto max-w-[1220px] px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div className="rounded-2xl border border-[#E4EEEC] bg-white p-7 sm:p-9 shadow-[0_6px_24px_rgba(4,43,41,0.04)]">
@@ -164,80 +128,8 @@ export default async function AboutPage() {
         </div>
       </section>
 
-      {/* Core Values — Editorial Split + Hairline Grid */}
+      {/* Industries We Serve */}
       <section className="py-16 sm:py-20 lg:py-24 bg-white">
-        <div className="mx-auto max-w-[1220px] px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start">
-            <div className="lg:col-span-4">
-              <span className="block text-[11px] font-semibold uppercase tracking-[0.18em] text-[#647B78] mb-3">
-                OUR CORE VALUES
-              </span>
-              <h2 className="text-3xl sm:text-4xl font-extrabold leading-[1.08] tracking-[-0.03em] text-[#0D1B1A]">
-                Principles that guide{" "}
-                <span className="text-[#0B7A6E]">every delivery.</span>
-              </h2>
-            </div>
-
-            <div className="lg:col-span-8 grid grid-cols-1 sm:grid-cols-2 gap-x-10 gap-y-8">
-              {settings.core_values.map((val) => (
-                <div
-                  key={val.title}
-                  className="flex items-start gap-4 pb-6 border-b border-[#E6EEEC]"
-                >
-                  <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#042B29] text-[#35C6B3]">
-                    <Check className="h-4 w-4 stroke-[2.6]" />
-                  </span>
-                  <div>
-                    <h3 className="text-base font-bold text-[#0D1B1A]">
-                      {val.title}
-                    </h3>
-                    <p className="mt-1.5 text-sm leading-relaxed text-[#526765]">
-                      {val.description}
-                    </p>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Our Services — Dark Full-Width Band */}
-      <section className="bg-[#042B29] bg-dark-stripes text-white py-16 sm:py-20 lg:py-24">
-        <div className="mx-auto max-w-[1220px] px-4 sm:px-6 lg:px-8">
-          <div className="max-w-2xl mb-12">
-            <span className="block text-[11px] font-semibold uppercase tracking-[0.18em] text-[#9ED9D1] mb-2.5">
-              OUR SERVICES
-            </span>
-            <h2 className="text-3xl sm:text-4xl font-extrabold leading-[1.08] tracking-[-0.03em]">
-              End-to-End Procurement &amp;{" "}
-              <span className="text-[#35C6B3]">Project Supply Support.</span>
-            </h2>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-            {SERVICES_LIST.map((srv) => (
-              <div
-                key={srv.id}
-                className="rounded-2xl border border-white/12 bg-white/[0.04] p-6 backdrop-blur-xs hover:bg-white/[0.08] transition-colors"
-              >
-                <div className="mb-4 inline-flex h-10 w-10 items-center justify-center rounded-xl bg-[#35C6B3]/15">
-                  <ServiceIcon name={srv.icon} />
-                </div>
-                <h3 className="text-base font-bold text-white mb-2">
-                  {srv.title}
-                </h3>
-                <p className="text-sm leading-relaxed text-[#BCD2CF]">
-                  {srv.description}
-                </p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* Industries & Customers */}
-      <section className="py-16 sm:py-20 lg:py-24 bg-gradient-to-b from-[#EFF6F5] to-white">
         <div className="mx-auto max-w-[1220px] px-4 sm:px-6 lg:px-8">
           <div className="max-w-2xl mb-10">
             <span className="block text-[11px] font-semibold uppercase tracking-[0.18em] text-[#647B78] mb-2.5">
@@ -253,7 +145,7 @@ export default async function AboutPage() {
             {INDUSTRIES_LIST.map((ind) => (
               <div
                 key={ind.id}
-                className="rounded-2xl border border-[#E4EEEC] bg-white p-5 shadow-[0_4px_16px_rgba(4,43,41,0.03)]"
+                className="rounded-2xl border border-[#E4EEEC] bg-[#FAFDFC] p-5 shadow-[0_4px_16px_rgba(4,43,41,0.03)]"
               >
                 <span className="mb-3 block h-[2px] w-5 rounded-full bg-[#35C6B3]" />
                 <h3 className="text-sm font-bold text-[#0D1B1A] mb-1.5">
@@ -264,81 +156,6 @@ export default async function AboutPage() {
                 </p>
               </div>
             ))}
-          </div>
-
-          {/* Customers & Why Choose */}
-          <div className="mt-10 rounded-2xl border border-[#E2ECEA] bg-white p-6 sm:p-8">
-            <span className="block text-[11px] font-bold uppercase tracking-[0.16em] text-[#0B7A6E] mb-4">
-              OUR CUSTOMERS
-            </span>
-            <div className="flex flex-wrap gap-2">
-              {CUSTOMER_TYPES.map((cust) => (
-                <span
-                  key={cust}
-                  className="rounded-full border border-[#D4E0DE] bg-[#F7FAFA] px-4 py-1.5 text-xs font-semibold text-[#042B29]"
-                >
-                  {cust}
-                </span>
-              ))}
-            </div>
-          </div>
-
-          <div className="mt-10 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-            {WHY_CHOOSE_FULL.map((item) => (
-              <div
-                key={item.title}
-                className="rounded-2xl border border-[#E4EEEC] bg-white p-6"
-              >
-                <h3 className="text-base font-bold text-[#0D1B1A] mb-2">
-                  {item.title}
-                </h3>
-                <p className="text-sm leading-relaxed text-[#526765]">
-                  {item.description}
-                </p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* Dark Rounded CTA Container */}
-      <section className="bg-white pb-16 sm:pb-20">
-        <div className="mx-auto max-w-[1220px] px-4 sm:px-6 lg:px-8">
-          <div className="rounded-[28px] bg-[#042B29] bg-dark-stripes px-6 py-10 sm:px-12 sm:py-14 text-white flex flex-col lg:flex-row lg:items-center justify-between gap-8 shadow-2xl">
-            <div className="space-y-3 max-w-2xl">
-              <span className="block text-[11px] font-semibold uppercase tracking-[0.18em] text-[#9ED9D1]">
-                CONSOLIDATED UAE PROCUREMENT
-              </span>
-              <h2 className="text-2xl sm:text-4xl font-extrabold tracking-[-0.025em]">
-                Ready to simplify your{" "}
-                <span className="text-[#35C6B3]">project supply chain?</span>
-              </h2>
-              <div className="flex flex-wrap gap-2 pt-1">
-                {UAE_EMIRATES.map((em) => (
-                  <span
-                    key={em}
-                    className="rounded-full border border-white/20 bg-white/5 px-3 py-1 text-[11px] font-medium text-[#D1E3E0]"
-                  >
-                    {em}
-                  </span>
-                ))}
-              </div>
-            </div>
-
-            <div className="flex flex-wrap gap-3 shrink-0">
-              <Link
-                href="/products"
-                className="inline-flex h-12 items-center gap-2 rounded-full bg-white px-6 text-sm font-bold text-[#042B29] hover:bg-[#35C6B3] transition-colors"
-              >
-                Explore Products <ArrowUpRight className="h-4 w-4" />
-              </Link>
-              <Link
-                href="/contact"
-                className="inline-flex h-12 items-center gap-2 rounded-full border border-white/30 px-6 text-sm font-semibold text-white hover:bg-white/10 transition-colors"
-              >
-                Contact Sales
-              </Link>
-            </div>
           </div>
         </div>
       </section>

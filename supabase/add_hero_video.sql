@@ -10,3 +10,4 @@ alter table public.site_settings
 select id, hero_image_url, hero_video_url
 from public.site_settings
 limit 1;
+

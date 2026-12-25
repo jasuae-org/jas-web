@@ -14,7 +14,7 @@ import { JasLogo } from "@/components/brand/JasLogo";
 import { Button } from "@/components/ui/Button";
 import { QuoteModal } from "@/components/forms/QuoteModal";
 import { useProductCategories, useSiteSettings } from "@/lib/queries";
-import { cn } from "@/lib/utils";
+import { cn, toTelHref } from "@/lib/utils";
 import type { ProductCategory, SiteSettings } from "@/types/cms";
 
 export function Navbar({
@@ -160,7 +160,7 @@ export function Navbar({
           {/* Right: Phone Pill + Get a Quote CTA */}
           <div className="hidden lg:flex items-center gap-3">
             <a
-              href={`tel:${phone.replace(/\s+/g, "")}`}
+              href={toTelHref(phone)}
               className="inline-flex items-center gap-2 rounded-lg border border-[#D4E0DE] bg-white px-3.5 py-2 text-[13.5px] font-semibold text-[#0D1B1A] hover:border-[#0B7A6E] hover:text-[#0B7A6E] transition-colors"
             >
               <Phone className="h-3.5 w-3.5 text-[#042B29]" />
@@ -243,7 +243,7 @@ export function Navbar({
           {/* Bottom Pinned Action Buttons */}
           <div className="shrink-0 border-t border-[#E5ECEB] bg-[#FAFDFC] px-4 py-5 flex flex-col gap-3">
             <a
-              href={`tel:${phone.replace(/\s+/g, "")}`}
+              href={toTelHref(phone)}
               className="flex h-12 items-center justify-center gap-2 rounded-xl border border-[#D4E0DE] bg-white text-sm font-bold text-[#0D1B1A] hover:border-[#0B7A6E] hover:text-[#0B7A6E] transition-colors"
             >
               <Phone className="h-4 w-4 text-[#0B7A6E]" />

@@ -11,8 +11,9 @@ import {
   Phone,
 } from "lucide-react";
 import { JasLogo } from "@/components/brand/JasLogo";
+import { WhatsAppIcon } from "@/components/ui/WhatsAppIcon";
 import { useSiteSettings } from "@/lib/queries";
-import { cn } from "@/lib/utils";
+import { cn, toTelHref, toWhatsAppHref } from "@/lib/utils";
 import type { SiteSettings } from "@/types/cms";
 
 const QUICK_LINKS = [
@@ -49,6 +50,7 @@ export function Footer({ initialSettings }: { initialSettings?: SiteSettings }) 
     pathParts[0] === "products" && pathParts.length >= 3;
 
   const phone = settings?.phone || "+971 50 199 3476";
+  const whatsapp = settings?.mobile || phone;
   const email = settings?.email || "sales@jasmeuae.com";
   const address = settings?.address || "Po Box - 40679, Deira - Dubai, U.A.E.";
 
@@ -176,11 +178,25 @@ export function Footer({ initialSettings }: { initialSettings?: SiteSettings }) 
             >
               <li>
                 <a
-                  href={`tel:${phone.replace(/\s+/g, "")}`}
+                  href={toTelHref(phone)}
                   className="inline-flex items-center gap-2.5 hover:text-[#35C6B3] transition-colors"
                 >
                   <Phone className="h-4 w-4 text-[#35C6B3] shrink-0" />
                   {phone}
+                </a>
+              </li>
+              <li>
+                <a
+                  href={toWhatsAppHref(
+                    whatsapp,
+                    "Hello JAS Middle East, I would like to request a quotation for construction materials."
+                  )}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2.5 hover:text-[#35C6B3] transition-colors"
+                >
+                  <WhatsAppIcon className="h-4 w-4 text-[#35C6B3] shrink-0" />
+                  {whatsapp}
                 </a>
               </li>
               <li>

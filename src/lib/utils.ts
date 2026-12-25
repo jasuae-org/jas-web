@@ -13,6 +13,22 @@ export function slugify(text: string): string {
     .replace(/(^-|-$)/g, "");
 }
 
+export function toTelHref(phone: string): string {
+  return `tel:${phone.replace(/[^\d+]/g, "")}`;
+}
+
+export function toWhatsAppHref(number: string, text?: string): string {
+  const trimmed = number.trim();
+  const hasCountryPrefix = trimmed.startsWith("+") || trimmed.startsWith("00");
+  const cleanDigits = trimmed.replace(/\D/g, "").replace(/^00/, "");
+  const normalized =
+    hasCountryPrefix || cleanDigits.startsWith("971")
+      ? cleanDigits
+      : `971${cleanDigits.replace(/^0/, "")}`;
+  const query = text ? `?text=${encodeURIComponent(text)}` : "";
+  return `https://wa.me/${normalized}${query}`;
+}
+
 /**
  * Interleaves long and short items (longest, shortest, 2nd-longest, 2nd-shortest...)
  * so flex-wrap pill rows stay balanced instead of clumping short pills on top

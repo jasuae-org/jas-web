@@ -8,6 +8,8 @@ import {
 } from "lucide-react";
 import { getProductCategories, getSiteSettings } from "@/lib/cms-store";
 import { ContactFormClient } from "@/components/contact/ContactFormClient";
+import { WhatsAppIcon } from "@/components/ui/WhatsAppIcon";
+import { toTelHref, toWhatsAppHref } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
@@ -85,13 +87,33 @@ export default async function ContactPage() {
                     <Phone className="h-4 w-4 text-[#0B7A6E] mt-0.5 shrink-0" />
                     <div>
                       <div className="text-[11px] font-semibold uppercase text-[#667C79]">
-                        Phone / WhatsApp
+                        Phone
                       </div>
                       <a
-                        href={`tel:${settings.phone.replace(/\s+/g, "")}`}
+                        href={toTelHref(settings.phone)}
                         className="font-bold text-[#0D1B1A] hover:text-[#0B7A6E]"
                       >
                         {settings.phone}
+                      </a>
+                    </div>
+                  </li>
+
+                  <li className="flex items-start gap-3">
+                    <WhatsAppIcon className="h-4 w-4 text-[#1EA851] mt-0.5 shrink-0" />
+                    <div>
+                      <div className="text-[11px] font-semibold uppercase text-[#667C79]">
+                        WhatsApp
+                      </div>
+                      <a
+                        href={toWhatsAppHref(
+                          settings.mobile || settings.phone,
+                          "Hello JAS Middle East, I would like to request a quotation for construction materials."
+                        )}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="font-bold text-[#0D1B1A] hover:text-[#1EA851]"
+                      >
+                        {settings.mobile || settings.phone}
                       </a>
                     </div>
                   </li>

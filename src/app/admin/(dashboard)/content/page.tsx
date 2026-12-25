@@ -114,24 +114,27 @@ export default function AdminContentPage() {
         </h2>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <Input
-            label="Phone / WhatsApp Number"
+            label="Phone Number"
+            placeholder="+971 4 000 0000"
             value={form.phone}
-            onChange={(e) =>
-              setForm({ ...form, phone: e.target.value, mobile: e.target.value })
-            }
+            onChange={(e) => setForm({ ...form, phone: e.target.value })}
+          />
+          <Input
+            label="WhatsApp Number"
+            placeholder="+971 50 199 3476"
+            value={form.mobile}
+            onChange={(e) => setForm({ ...form, mobile: e.target.value })}
           />
           <Input
             label="Sales Email"
             value={form.email}
             onChange={(e) => setForm({ ...form, email: e.target.value })}
           />
-          <div className="md:col-span-2">
-            <Input
-              label="Office Address"
-              value={form.address}
-              onChange={(e) => setForm({ ...form, address: e.target.value })}
-            />
-          </div>
+          <Input
+            label="Office Address"
+            value={form.address}
+            onChange={(e) => setForm({ ...form, address: e.target.value })}
+          />
         </div>
         <ImageUploader
           label="Contact Section Photo"

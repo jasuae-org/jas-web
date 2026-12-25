@@ -6,7 +6,7 @@ import { Phone } from "lucide-react";
 import { WhatsAppIcon } from "@/components/ui/WhatsAppIcon";
 import { QuoteModal } from "@/components/forms/QuoteModal";
 import { useSiteSettings } from "@/lib/queries";
-import { cn } from "@/lib/utils";
+import { cn, toTelHref, toWhatsAppHref } from "@/lib/utils";
 import type { SiteSettings } from "@/types/cms";
 
 export function FloatingQuickBar({
@@ -24,11 +24,8 @@ export function FloatingQuickBar({
   const isProductDetailPage =
     pathParts[0] === "products" && pathParts.length >= 3;
 
-  const mobile = settings?.mobile || "+971 50 199 3476";
-  const cleanDigits = mobile.replace(/\D/g, "").replace(/^00/, "");
-  const whatsappNumber = cleanDigits.startsWith("971")
-    ? cleanDigits
-    : `971${cleanDigits.replace(/^0/, "")}`;
+  const phone = settings?.phone || "+971 50 199 3476";
+  const whatsapp = settings?.mobile || phone;
 
   return (
     <>
@@ -40,7 +37,7 @@ export function FloatingQuickBar({
         )}
       >
         <a
-          href={`tel:+${whatsappNumber}`}
+          href={toTelHref(phone)}
           className="flex flex-col leading-tight pr-1 group"
         >
           <span className="text-[10px] font-medium text-[#647B78]">
@@ -48,15 +45,16 @@ export function FloatingQuickBar({
           </span>
           <span className="text-xs sm:text-[13px] font-extrabold tracking-tight text-[#0D1B1A] group-hover:text-[#0B7A6E] transition-colors inline-flex items-center gap-1">
             <Phone className="h-3 w-3 text-[#0B7A6E] sm:hidden" />
-            {mobile}
+            {phone}
           </span>
         </a>
 
         <div className="flex items-center gap-1.5">
           <a
-            href={`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(
+            href={toWhatsAppHref(
+              whatsapp,
               "Hello JAS Middle East, I would like to request a quotation for construction materials."
-            )}`}
+            )}
             target="_blank"
             rel="noopener noreferrer"
             aria-label="Chat on WhatsApp"
