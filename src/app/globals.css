@@ -54,6 +54,43 @@
   animation-play-state: paused;
 }
 
+/* Multi-row opposing brand logo marquee */
+@keyframes jas-marquee-reverse {
+  0% {
+    transform: translateX(-50%);
+  }
+  100% {
+    transform: translateX(0%);
+  }
+}
+
+.animate-brand-marquee-left,
+.animate-brand-marquee-right {
+  display: flex;
+  width: max-content;
+  will-change: transform;
+}
+
+.animate-brand-marquee-left {
+  animation: jas-marquee var(--marquee-duration, 46s) linear infinite;
+}
+
+.animate-brand-marquee-right {
+  animation: jas-marquee-reverse var(--marquee-duration, 52s) linear infinite;
+}
+
+.brand-marquee-row:hover .animate-brand-marquee-left,
+.brand-marquee-row:hover .animate-brand-marquee-right {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-brand-marquee-left,
+  .animate-brand-marquee-right {
+    animation: none;
+  }
+}
+
 /* Subtle diagonal ribbon accents for dark bands */
 .bg-dark-stripes {
   background-image: linear-gradient(

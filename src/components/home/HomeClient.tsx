@@ -23,7 +23,7 @@ import { Modal } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/Button";
 import { QuoteModal } from "@/components/forms/QuoteModal";
 import { WhatsAppIcon } from "@/components/ui/WhatsAppIcon";
-import { interleaveByLength, toTelHref, toWhatsAppHref } from "@/lib/utils";
+import { toTelHref, toWhatsAppHref } from "@/lib/utils";
 import type { BrandItem, ProductCategory, SiteSettings } from "@/types/cms";
 
 const MARQUEE_ITEMS = [
@@ -64,9 +64,6 @@ export function HomeClient({
     featuredCategories.length >= 10
       ? featuredCategories.slice(0, 10)
       : categories.slice(0, 10);
-  const remainingCategories = categories.filter(
-    (c) => !showcaseCategories.some((s) => s.id === c.id)
-  );
 
   const brandFilterGroups = [
     { label: "All", match: () => true },
@@ -103,19 +100,27 @@ export function HomeClient({
     brandFilterGroups.find((f) => f.label === brandFilter)?.match ||
     (() => true);
 
+  const orderedAllBrands = [
+    ...brands.filter((b) => b.is_featured),
+    ...brands.filter((b) => !b.is_featured),
+  ];
+
   const visibleBrands =
     brandFilter === "All"
-      ? [
-          ...brands.filter((b) => b.is_featured),
-          ...brands.filter(
-            (b) =>
-              !b.is_featured &&
-              ["hilti", "sika", "makita", "3m", "grohe", "jotun"].includes(
-                b.slug.toLowerCase()
-              )
-          ),
-        ].slice(0, 12)
-      : brands.filter((b) => activeBrandMatcher(b.category_group)).slice(0, 12);
+      ? orderedAllBrands
+      : orderedAllBrands.filter((b) => activeBrandMatcher(b.category_group));
+
+  // Distribute brands evenly across rows for opposing-direction infinite marquee
+  const brandMarqueeRows = (() => {
+    if (brandFilter !== "All" && visibleBrands.length <= 8) return [];
+    const rowCount =
+      brandFilter === "All" || visibleBrands.length >= 15 ? 3 : 2;
+    const rows: BrandItem[][] = Array.from({ length: rowCount }, () => []);
+    visibleBrands.forEach((brand, index) => {
+      rows[index % rowCount].push(brand);
+    });
+    return rows.filter((row) => row.length > 0);
+  })();
 
   return (
     <>
@@ -129,12 +134,12 @@ export function HomeClient({
               key={settings.hero_video_url}
               src={
                 settings.hero_video_url.includes("res.cloudinary.com") &&
-                settings.hero_video_url.includes("/video/upload/") &&
-                !settings.hero_video_url.includes("/video/upload/f_auto")
+                  settings.hero_video_url.includes("/video/upload/") &&
+                  !settings.hero_video_url.includes("/video/upload/f_auto")
                   ? settings.hero_video_url.replace(
-                      "/video/upload/",
-                      "/video/upload/f_auto,q_auto/"
-                    )
+                    "/video/upload/",
+                    "/video/upload/f_auto,q_auto/"
+                  )
                   : settings.hero_video_url
               }
               poster={settings.hero_image_url}
@@ -271,36 +276,6 @@ export function HomeClient({
             categories={showcaseCategories}
             totalCount={categories.length}
           />
-
-          {/* Remaining Categories Clean Pill Directory */}
-          {remainingCategories.length > 0 && (
-            <div className="mt-10 rounded-2xl border border-[#E2ECEA] bg-white p-5 sm:p-6">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3.5">
-                <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#0B7A6E]">
-                  Additional Construction &amp; Industrial Divisions
-                </span>
-                <Link
-                  href="/products"
-                  className="text-xs font-bold text-[#042B29] hover:text-[#0B7A6E] inline-flex items-center gap-1"
-                >
-                  Open Searchable Catalog <ArrowRight className="h-3.5 w-3.5" />
-                </Link>
-              </div>
-              <div className="flex flex-wrap gap-1.5 sm:gap-2">
-                {interleaveByLength(remainingCategories, (c) => c.name).map(
-                  (cat) => (
-                    <Link
-                      key={cat.id}
-                      href={`/products/${cat.slug}`}
-                      className="inline-flex items-center rounded-full border border-[#DCE6E4] bg-[#F8FAFA] px-3 py-1.5 text-[11.5px] sm:text-xs font-semibold text-[#1D3331] hover:border-[#0B7A6E] hover:bg-[#042B29] hover:text-white transition-colors"
-                    >
-                      {cat.name}
-                    </Link>
-                  )
-                )}
-              </div>
-            </div>
-          )}
         </div>
       </section>
 
@@ -361,11 +336,10 @@ export function HomeClient({
                   key={group.label}
                   type="button"
                   onClick={() => setBrandFilter(group.label)}
-                  className={`shrink-0 rounded-lg px-4 py-2 text-xs font-bold transition-colors cursor-pointer ${
-                    active
+                  className={`shrink-0 rounded-lg px-4 py-2 text-xs font-bold transition-colors cursor-pointer ${active
                       ? "bg-[#042B29] text-white"
                       : "border border-[#DCE6E4] bg-white text-[#354B49] hover:border-[#0B7A6E] hover:text-[#0B7A6E]"
-                  }`}
+                    }`}
                 >
                   {group.label}
                 </button>
@@ -373,23 +347,84 @@ export function HomeClient({
             })}
           </div>
 
-          {/* Swiss Hairline Grid Brand Wall */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 border-t border-l border-[#DCE6E4] bg-white rounded-2xl overflow-hidden shadow-[0_6px_24px_rgba(4,43,41,0.04)]">
-            {visibleBrands.map((brand) => (
-              <Link
-                key={brand.id}
-                href="/partners"
-                className="group flex flex-col items-center justify-center gap-2 border-r border-b border-[#E6EEEC] p-6 sm:p-7 text-center hover:bg-[#F4FAF9] transition-colors"
-              >
-                <div className="flex h-10 items-center justify-center transition-transform duration-200 group-hover:scale-105">
-                  <FeaturedBrandMark brand={brand} />
-                </div>
-                <span className="text-[10.5px] font-medium text-[#6B807D]">
-                  {brand.category_group}
-                </span>
-              </Link>
-            ))}
-          </div>
+          {/* 3-Row Alternating Infinite Brand Marquee (or Grid for small filtered sets) */}
+          {brandMarqueeRows.length > 0 ? (
+            <div className="relative -mx-4 sm:-mx-6 lg:-mx-8 overflow-hidden py-1">
+              {/* Soft Left & Right Edge Fades */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-y-0 left-0 z-10 w-10 sm:w-20 bg-gradient-to-r from-[#F4F8F7] to-transparent"
+              />
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-y-0 right-0 z-10 w-10 sm:w-20 bg-gradient-to-l from-[#F4F8F7] to-transparent"
+              />
+
+              <div className="space-y-2.5 sm:space-y-3">
+                {brandMarqueeRows.map((row, rowIdx) => {
+                  const isReverse = rowIdx === 1;
+                  const durationSeconds = Math.max(
+                    28,
+                    Math.round(row.length * (isReverse ? 3.1 : 2.8))
+                  );
+                  return (
+                    <div
+                      key={`${brandFilter}-row-${rowIdx}`}
+                      className="brand-marquee-row overflow-hidden"
+                    >
+                      <div
+                        className={
+                          isReverse
+                            ? "animate-brand-marquee-right"
+                            : "animate-brand-marquee-left"
+                        }
+                        style={
+                          {
+                            "--marquee-duration": `${durationSeconds}s`,
+                          } as React.CSSProperties
+                        }
+                      >
+                        {[0, 1].map((dupIdx) => (
+                          <div
+                            key={dupIdx}
+                            aria-hidden={dupIdx === 1}
+                            className="flex shrink-0 items-center gap-2.5 sm:gap-3 pr-2.5 sm:pr-3"
+                          >
+                            {row.map((brand) => (
+                              <Link
+                                key={`${brand.id}-${dupIdx}`}
+                                href="/partners"
+                                tabIndex={dupIdx === 1 ? -1 : undefined}
+                                className="group flex h-13 sm:h-14 min-w-[132px] sm:min-w-[152px] items-center justify-center rounded-xl border border-[#DCE6E4] bg-white px-4 sm:px-5 shadow-[0_2px_10px_rgba(4,43,41,0.03)] hover:border-[#0B7A6E]/45 hover:bg-[#FAFDFC] hover:shadow-[0_6px_18px_rgba(4,43,41,0.07)] transition-all"
+                              >
+                                <div className="flex h-8 items-center justify-center transition-transform duration-200 group-hover:scale-105">
+                                  <FeaturedBrandMark brand={brand} />
+                                </div>
+                              </Link>
+                            ))}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          ) : (
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 border-t border-l border-[#DCE6E4] bg-white rounded-2xl overflow-hidden shadow-[0_6px_24px_rgba(4,43,41,0.04)]">
+              {visibleBrands.map((brand) => (
+                <Link
+                  key={brand.id}
+                  href="/partners"
+                  className="group flex h-16 items-center justify-center border-r border-b border-[#E6EEEC] px-5 hover:bg-[#F4FAF9] transition-colors"
+                >
+                  <div className="flex h-8 items-center justify-center transition-transform duration-200 group-hover:scale-105">
+                    <FeaturedBrandMark brand={brand} />
+                  </div>
+                </Link>
+              ))}
+            </div>
+          )}
         </div>
       </section>
 

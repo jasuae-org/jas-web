@@ -21,7 +21,6 @@ export function CategoryCarousel({
   const trackRef = useRef<HTMLDivElement | null>(null);
   const [isPaused, setIsPaused] = useState(false);
   const [userPaused, setUserPaused] = useState(false);
-  const [scrollProgress, setScrollProgress] = useState(0);
 
   // Measure one card step width (card width + gap)
   function getStepWidth() {
@@ -68,17 +67,6 @@ export function CategoryCarousel({
     return () => window.clearInterval(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isPaused, userPaused, categories.length]);
-
-  function handleScroll() {
-    const track = trackRef.current;
-    if (!track) return;
-    const maxScroll = track.scrollWidth - track.clientWidth;
-    if (maxScroll <= 0) {
-      setScrollProgress(0);
-      return;
-    }
-    setScrollProgress(Math.min(100, Math.round((track.scrollLeft / maxScroll) * 100)));
-  }
 
   return (
     <div>
@@ -149,8 +137,7 @@ export function CategoryCarousel({
       >
         <div
           ref={trackRef}
-          onScroll={handleScroll}
-          className="flex gap-5 overflow-x-auto snap-x snap-mandatory scroll-smooth pb-4 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          className="flex gap-5 overflow-x-auto snap-x snap-mandatory scroll-smooth pb-2 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >
           {categories.map((cat) => (
             <Link
@@ -188,19 +175,6 @@ export function CategoryCarousel({
               </div>
             </Link>
           ))}
-        </div>
-
-        {/* Subtle Progress Track */}
-        <div className="mt-2 flex items-center gap-3">
-          <div className="h-[3px] flex-1 overflow-hidden rounded-full bg-[#DDE8E6]">
-            <div
-              className="h-full rounded-full bg-[#0B7A6E] transition-all duration-300"
-              style={{ width: `${Math.max(18, scrollProgress)}%` }}
-            />
-          </div>
-          <span className="text-[11px] font-medium text-[#6B807D] shrink-0">
-            {isPaused || userPaused ? "Paused" : "Auto-gliding • Hover to pause"}
-          </span>
         </div>
       </div>
     </div>
