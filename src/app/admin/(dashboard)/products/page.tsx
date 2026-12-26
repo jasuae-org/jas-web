@@ -20,9 +20,11 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Primitives";
 import { Input, Textarea } from "@/components/ui/FormFields";
 import { ModernSelect } from "@/components/ui/ModernSelect";
+import { BrandMultiSelect } from "@/components/ui/ShopifyCombobox";
 import { Modal } from "@/components/ui/Modal";
 import { ImageUploader } from "@/components/ui/ImageUploader";
 import {
+  useBrands,
   useCreateProduct,
   useDeleteProduct,
   useProductCategories,
@@ -40,6 +42,7 @@ function AdminProductsContent() {
   const initialCategoryId = searchParams.get("category") || "all";
 
   const { data: categories = [] } = useProductCategories();
+  const { data: allBrands = [] } = useBrands();
   const [selectedCategoryId, setSelectedCategoryId] =
     useState<string>(initialCategoryId);
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
@@ -117,7 +120,7 @@ function AdminProductsContent() {
     specifications: [] as ProductSpec[],
     featuresText: "",
     applicationsText: "",
-    brandsText: "",
+    brands: [] as string[],
     is_active: true,
     sort_order: 10,
     seo_title: "",
@@ -142,7 +145,7 @@ function AdminProductsContent() {
       specifications: [],
       featuresText: "",
       applicationsText: (defaultCat?.applications || []).join("\n"),
-      brandsText: (defaultCat?.brands || []).join(", "),
+      brands: [],
       is_active: true,
       sort_order: products.length + 1,
       seo_title: "",
@@ -163,7 +166,7 @@ function AdminProductsContent() {
       specifications: item.specifications ? [...item.specifications] : [],
       featuresText: (item.features || []).join("\n"),
       applicationsText: (item.applications || []).join("\n"),
-      brandsText: (item.brands || []).join(", "),
+      brands: item.brands ? [...item.brands] : [],
       is_active: item.is_active !== false,
       sort_order: item.sort_order ?? 10,
       seo_title: item.seo_title || "",
@@ -217,10 +220,7 @@ function AdminProductsContent() {
         .split("\n")
         .map((s) => s.trim())
         .filter(Boolean),
-      brands: form.brandsText
-        .split(",")
-        .map((s) => s.trim())
-        .filter(Boolean),
+      brands: form.brands.map((s) => s.trim()).filter(Boolean),
       is_active: form.is_active,
       sort_order: Number(form.sort_order) || 1,
       seo_title: form.seo_title.trim(),
@@ -837,11 +837,13 @@ function AdminProductsContent() {
             />
           </div>
 
-          <Input
-            label="Available Brands (comma separated)"
-            value={form.brandsText}
-            onChange={(e) => setForm({ ...form, brandsText: e.target.value })}
-            placeholder="JAS Protection Series, 3M"
+          <BrandMultiSelect
+            label="Brand (Optional)"
+            value={form.brands}
+            onChange={(nextBrands) => setForm({ ...form, brands: nextBrands })}
+            brands={allBrands}
+            placeholder="Select brand(s) if applicable..."
+            helperText="Optional — leave blank if this product has no specific brand. Selected brands enable storefront brand-wise filtering."
           />
 
           {/* Auto SEO Section */}

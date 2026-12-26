@@ -306,6 +306,7 @@ export function useCreateProduct() {
       }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: cmsKeys.products });
+      qc.invalidateQueries({ queryKey: cmsKeys.categories });
       toast.success("Product saved successfully");
     },
     onError: (err: Error) => {

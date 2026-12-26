@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowUpRight, Award } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import { getBrands } from "@/lib/cms-store";
-import { FeaturedBrandMark } from "@/components/home/BrandWordmarks";
+import { BrandsDirectoryClient } from "@/components/partners/BrandsDirectoryClient";
 
 export const dynamic = "force-dynamic";
 
@@ -15,14 +15,6 @@ export const metadata: Metadata = {
 
 export default async function PartnersPage() {
   const brands = await getBrands();
-  const featured = brands.filter((b) => b.is_featured);
-
-  const groups = brands.reduce<Record<string, typeof brands>>((acc, brand) => {
-    const g = brand.category_group || "General";
-    if (!acc[g]) acc[g] = [];
-    acc[g].push(brand);
-    return acc;
-  }, {});
 
   return (
     <div className="bg-white min-h-screen">
@@ -46,53 +38,7 @@ export default async function PartnersPage() {
 
       <section className="bg-gradient-to-b from-[#EFF6F5] to-white py-14 sm:py-20">
         <div className="mx-auto max-w-[1220px] px-4 sm:px-6 lg:px-8 space-y-12">
-          {/* Featured Spotlight */}
-          <div className="rounded-2xl border border-[#E4EEEC] bg-white p-6 sm:p-8 shadow-[0_6px_24px_rgba(4,43,41,0.04)]">
-            <div className="flex items-center gap-2 mb-6">
-              <Award className="h-5 w-5 text-[#0B7A6E]" />
-              <h2 className="text-lg font-extrabold text-[#0D1B1A]">
-                Featured Global Brands
-              </h2>
-            </div>
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
-              {featured.map((brand) => (
-                <div
-                  key={brand.id}
-                  className="flex flex-col items-center justify-center rounded-xl border border-[#E6EEED] bg-[#F8FAFA] p-5 text-center"
-                >
-                  <FeaturedBrandMark brand={brand} />
-                  <span className="mt-2 text-[11px] font-medium text-[#607673]">
-                    {brand.category_group}
-                  </span>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* All Brands Grouped by Sector */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {Object.entries(groups).map(([groupName, groupBrands]) => (
-              <div
-                key={groupName}
-                className="rounded-2xl border border-[#E4EEEC] bg-white p-6 shadow-[0_4px_16px_rgba(4,43,41,0.03)]"
-              >
-                <span className="mb-3 block h-[2px] w-6 rounded-full bg-[#35C6B3]" />
-                <h3 className="text-sm font-extrabold uppercase tracking-[0.12em] text-[#0B7A6E] mb-4">
-                  {groupName}
-                </h3>
-                <div className="flex flex-wrap gap-2">
-                  {groupBrands.map((b) => (
-                    <span
-                      key={b.id}
-                      className="rounded-full border border-[#D8E4E2] bg-[#F8FAFA] px-3.5 py-1.5 text-xs font-bold text-[#042B29]"
-                    >
-                      {b.name}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            ))}
-          </div>
+          <BrandsDirectoryClient initialBrands={brands} />
 
           {/* Dark Rounded CTA */}
           <div className="rounded-[28px] bg-[#042B29] bg-dark-stripes px-6 py-10 sm:px-12 sm:py-12 text-white flex flex-col md:flex-row items-start md:items-center justify-between gap-6 shadow-2xl">

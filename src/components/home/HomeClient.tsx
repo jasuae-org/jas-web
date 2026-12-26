@@ -393,7 +393,7 @@ export function HomeClient({
                             {row.map((brand) => (
                               <Link
                                 key={`${brand.id}-${dupIdx}`}
-                                href="/partners"
+                                href={`/products?brand=${encodeURIComponent(brand.slug)}`}
                                 tabIndex={dupIdx === 1 ? -1 : undefined}
                                 className="group flex h-13 sm:h-14 min-w-[132px] sm:min-w-[152px] items-center justify-center rounded-xl border border-[#DCE6E4] bg-white px-4 sm:px-5 shadow-[0_2px_10px_rgba(4,43,41,0.03)] hover:border-[#0B7A6E]/45 hover:bg-[#FAFDFC] hover:shadow-[0_6px_18px_rgba(4,43,41,0.07)] transition-all"
                               >
@@ -415,7 +415,7 @@ export function HomeClient({
               {visibleBrands.map((brand) => (
                 <Link
                   key={brand.id}
-                  href="/partners"
+                  href={`/products?brand=${encodeURIComponent(brand.slug)}`}
                   className="group flex h-16 items-center justify-center border-r border-b border-[#E6EEEC] px-5 hover:bg-[#F4FAF9] transition-colors"
                 >
                   <div className="flex h-8 items-center justify-center transition-transform duration-200 group-hover:scale-105">

@@ -18,6 +18,7 @@ import type {
   SiteSettings,
 } from "@/types/cms";
 import { slugify } from "@/lib/utils";
+import { deleteCloudinaryImageByUrl } from "@/lib/cloudinary";
 
 // In-memory runtime fallback store when Supabase env vars are not yet configured
 const memoryStore: {
@@ -79,6 +80,23 @@ export async function updateSiteSettings(
         "Failed to save settings to Supabase. Try signing out and back in."
     );
   }
+
+  // Clean up replaced Cloudinary site images
+  const imageKeys = [
+    "hero_image_url",
+    "about_image_url",
+    "skyline_image_url",
+  ] as const;
+  for (const key of imageKeys) {
+    if (
+      patch[key] !== undefined &&
+      current[key] &&
+      current[key] !== patch[key]
+    ) {
+      await deleteCloudinaryImageByUrl(current[key]);
+    }
+  }
+
   memoryStore.settings = data as SiteSettings;
   return data as SiteSettings;
 }
@@ -111,6 +129,68 @@ export async function getProductCategoryBySlug(
   return categories.find((c) => c.slug === slug) ?? null;
 }
 
+const UUID_RE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+async function ensureCategoriesSeededInSupabase(
+  supabase: NonNullable<Awaited<ReturnType<typeof createSupabaseAuthedServerClient>>>
+) {
+  const { count } = await supabase
+    .from("product_categories")
+    .select("id", { count: "exact", head: true });
+
+  if (count && count > 0) return;
+
+  const seedRows = DEFAULT_PRODUCT_CATEGORIES.map((c) => ({
+    code: c.code,
+    slug: c.slug,
+    name: c.name,
+    short_name: c.short_name,
+    description: c.description,
+    products: c.products || [],
+    applications: c.applications || [],
+    brands: c.brands || [],
+    image_url: c.image_url,
+    is_featured: Boolean(c.is_featured),
+    is_hero_featured: Boolean(c.is_hero_featured),
+    sort_order: c.sort_order,
+    seo_title: c.seo_title || null,
+    seo_description: c.seo_description || null,
+  }));
+
+  await supabase
+    .from("product_categories")
+    .upsert(seedRows, { onConflict: "slug", ignoreDuplicates: true });
+}
+
+async function resolveCategoryUuid(
+  supabase: NonNullable<Awaited<ReturnType<typeof createSupabaseAuthedServerClient>>>,
+  categoryId: string
+): Promise<string> {
+  if (UUID_RE.test(categoryId)) return categoryId;
+
+  await ensureCategoriesSeededInSupabase(supabase);
+  const seedMatch = DEFAULT_PRODUCT_CATEGORIES.find(
+    (c) => c.id === categoryId || c.slug === categoryId
+  );
+  if (!seedMatch) {
+    throw new Error(`Unknown product category: ${categoryId}`);
+  }
+
+  const { data, error } = await supabase
+    .from("product_categories")
+    .select("id")
+    .eq("slug", seedMatch.slug)
+    .single();
+
+  if (error || !data?.id) {
+    throw new Error(
+      error?.message || `Could not resolve category "${seedMatch.name}" in database`
+    );
+  }
+  return data.id as string;
+}
+
 export async function createProductCategory(
   payload: Omit<ProductCategory, "id">
 ): Promise<ProductCategory> {
@@ -125,6 +205,8 @@ export async function createProductCategory(
     memoryStore.categories.push(created);
     return created;
   }
+
+  await ensureCategoriesSeededInSupabase(supabase);
 
   const { data, error } = await supabase
     .from("product_categories")
@@ -154,16 +236,33 @@ export async function updateProductCategory(
     return memoryStore.categories[idx];
   }
 
+  const resolvedId = await resolveCategoryUuid(supabase, id);
+
+  const { data: existingRow } = await supabase
+    .from("product_categories")
+    .select("image_url")
+    .eq("id", resolvedId)
+    .maybeSingle();
+
   const { data, error } = await supabase
     .from("product_categories")
     .update(patch)
-    .eq("id", id)
+    .eq("id", resolvedId)
     .select()
     .single();
 
   if (error || !data) {
     throw new Error(error?.message || "Failed to update category");
   }
+
+  if (
+    patch.image_url !== undefined &&
+    existingRow?.image_url &&
+    existingRow.image_url !== patch.image_url
+  ) {
+    await deleteCloudinaryImageByUrl(existingRow.image_url);
+  }
+
   return data as ProductCategory;
 }
 
@@ -174,11 +273,22 @@ export async function deleteProductCategory(id: string): Promise<void> {
     return;
   }
 
+  const resolvedId = await resolveCategoryUuid(supabase, id);
+  const { data: existingRow } = await supabase
+    .from("product_categories")
+    .select("image_url")
+    .eq("id", resolvedId)
+    .maybeSingle();
+
   const { error } = await supabase
     .from("product_categories")
     .delete()
-    .eq("id", id);
+    .eq("id", resolvedId);
   if (error) throw new Error(error.message);
+
+  if (existingRow?.image_url) {
+    await deleteCloudinaryImageByUrl(existingRow.image_url);
+  }
 }
 
 export async function getBrands(): Promise<BrandItem[]> {
@@ -198,6 +308,30 @@ export async function getBrands(): Promise<BrandItem[]> {
   return data as BrandItem[];
 }
 
+async function ensureBrandsSeededInSupabase(
+  supabase: NonNullable<Awaited<ReturnType<typeof createSupabaseAuthedServerClient>>>
+) {
+  const { count } = await supabase
+    .from("brands")
+    .select("id", { count: "exact", head: true });
+
+  if (count && count > 0) return;
+
+  const seedRows = DEFAULT_BRANDS.map((b) => ({
+    name: b.name,
+    slug: b.slug,
+    category_group: b.category_group,
+    logo_url: b.logo_url || null,
+    accent_color: b.accent_color || "#064E46",
+    is_featured: b.is_featured,
+    sort_order: b.sort_order,
+  }));
+
+  await supabase
+    .from("brands")
+    .upsert(seedRows, { onConflict: "slug", ignoreDuplicates: true });
+}
+
 export async function createBrand(
   payload: Omit<BrandItem, "id">
 ): Promise<BrandItem> {
@@ -210,6 +344,8 @@ export async function createBrand(
     memoryStore.brands.push(created);
     return created;
   }
+
+  await ensureBrandsSeededInSupabase(supabase);
 
   const { data, error } = await supabase
     .from("brands")
@@ -232,6 +368,48 @@ export async function updateBrand(
     return memoryStore.brands[idx];
   }
 
+  if (!UUID_RE.test(id)) {
+    await ensureBrandsSeededInSupabase(supabase);
+    const seedMatch = DEFAULT_BRANDS.find((b) => b.id === id);
+    const targetSlug =
+      seedMatch?.slug || (patch.name ? slugify(patch.name) : "");
+    if (!targetSlug) {
+      throw new Error("Could not resolve brand slug for update");
+    }
+
+    const { data: existingRow } = await supabase
+      .from("brands")
+      .select("logo_url")
+      .eq("slug", targetSlug)
+      .maybeSingle();
+
+    const { data, error } = await supabase
+      .from("brands")
+      .update(patch)
+      .eq("slug", targetSlug)
+      .select()
+      .single();
+    if (error || !data) {
+      throw new Error(error?.message || "Failed to update brand");
+    }
+
+    if (
+      patch.logo_url !== undefined &&
+      existingRow?.logo_url &&
+      existingRow.logo_url !== patch.logo_url
+    ) {
+      await deleteCloudinaryImageByUrl(existingRow.logo_url);
+    }
+
+    return data as BrandItem;
+  }
+
+  const { data: existingRow } = await supabase
+    .from("brands")
+    .select("logo_url")
+    .eq("id", id)
+    .maybeSingle();
+
   const { data, error } = await supabase
     .from("brands")
     .update(patch)
@@ -241,6 +419,15 @@ export async function updateBrand(
   if (error || !data) {
     throw new Error(error?.message || "Failed to update brand");
   }
+
+  if (
+    patch.logo_url !== undefined &&
+    existingRow?.logo_url &&
+    existingRow.logo_url !== patch.logo_url
+  ) {
+    await deleteCloudinaryImageByUrl(existingRow.logo_url);
+  }
+
   return data as BrandItem;
 }
 
@@ -251,8 +438,38 @@ export async function deleteBrand(id: string): Promise<void> {
     return;
   }
 
+  if (!UUID_RE.test(id)) {
+    await ensureBrandsSeededInSupabase(supabase);
+    const seedMatch = DEFAULT_BRANDS.find((b) => b.id === id);
+    if (!seedMatch?.slug) return;
+    const { data: existingRow } = await supabase
+      .from("brands")
+      .select("logo_url")
+      .eq("slug", seedMatch.slug)
+      .maybeSingle();
+    const { error } = await supabase
+      .from("brands")
+      .delete()
+      .eq("slug", seedMatch.slug);
+    if (error) throw new Error(error.message);
+    if (existingRow?.logo_url) {
+      await deleteCloudinaryImageByUrl(existingRow.logo_url);
+    }
+    return;
+  }
+
+  const { data: existingRow } = await supabase
+    .from("brands")
+    .select("logo_url")
+    .eq("id", id)
+    .maybeSingle();
+
   const { error } = await supabase.from("brands").delete().eq("id", id);
   if (error) throw new Error(error.message);
+
+  if (existingRow?.logo_url) {
+    await deleteCloudinaryImageByUrl(existingRow.logo_url);
+  }
 }
 
 export async function getEnquiries(): Promise<Enquiry[]> {
@@ -306,7 +523,7 @@ export async function updateEnquiryStatus(
   status: EnquiryStatus
 ): Promise<Enquiry> {
   const supabase = await createSupabaseAuthedServerClient();
-  if (!supabase) {
+  if (!supabase || !UUID_RE.test(id)) {
     const idx = memoryStore.enquiries.findIndex((e) => e.id === id);
     if (idx === -1) throw new Error("Enquiry not found");
     memoryStore.enquiries[idx] = { ...memoryStore.enquiries[idx], status };
@@ -327,7 +544,7 @@ export async function updateEnquiryStatus(
 
 export async function deleteEnquiry(id: string): Promise<void> {
   const supabase = await createSupabaseAuthedServerClient();
-  if (!supabase) {
+  if (!supabase || !UUID_RE.test(id)) {
     memoryStore.enquiries = memoryStore.enquiries.filter((e) => e.id !== id);
     return;
   }
@@ -414,7 +631,7 @@ export async function getAllProducts(options?: {
     dbProducts = categoryId
       ? memoryStore.products.filter((p) => p.category_id === categoryId)
       : [...memoryStore.products];
-  } else {
+  } else if (!categoryId || UUID_RE.test(categoryId)) {
     let query = supabase
       .from("products")
       .select("*")
@@ -463,7 +680,7 @@ export async function getProductsForCategory(
     dbProducts = memoryStore.products.filter(
       (p) => p.category_id === category.id
     );
-  } else {
+  } else if (UUID_RE.test(category.id)) {
     const { data, error } = await supabase
       .from("products")
       .select("*")
@@ -520,9 +737,17 @@ export async function createProduct(
     return created;
   }
 
+  const resolvedCategoryId = await resolveCategoryUuid(
+    supabase,
+    cleanPayload.category_id
+  );
+
   const { data, error } = await supabase
     .from("products")
-    .upsert(cleanPayload, { onConflict: "category_id,slug" })
+    .upsert(
+      { ...cleanPayload, category_id: resolvedCategoryId },
+      { onConflict: "category_id,slug" }
+    )
     .select()
     .single();
 
@@ -542,7 +767,7 @@ export async function updateProduct(
     cleanPatch.slug = slugify(cleanPatch.slug);
   }
 
-  if (!supabase) {
+  if (!supabase || !UUID_RE.test(id)) {
     const idx = memoryStore.products.findIndex((p) => p.id === id);
     if (idx === -1) throw new Error("Product not found");
     memoryStore.products[idx] = {
@@ -552,6 +777,19 @@ export async function updateProduct(
     };
     return memoryStore.products[idx];
   }
+
+  if (cleanPatch.category_id) {
+    cleanPatch.category_id = await resolveCategoryUuid(
+      supabase,
+      cleanPatch.category_id
+    );
+  }
+
+  const { data: existingRow } = await supabase
+    .from("products")
+    .select("image_url")
+    .eq("id", id)
+    .maybeSingle();
 
   const { data, error } = await supabase
     .from("products")
@@ -563,16 +801,35 @@ export async function updateProduct(
   if (error || !data) {
     throw new Error(error?.message || "Failed to update product");
   }
+
+  if (
+    cleanPatch.image_url !== undefined &&
+    existingRow?.image_url &&
+    existingRow.image_url !== cleanPatch.image_url
+  ) {
+    await deleteCloudinaryImageByUrl(existingRow.image_url);
+  }
+
   return data as ProductItem;
 }
 
 export async function deleteProduct(id: string): Promise<void> {
   const supabase = await createSupabaseAuthedServerClient();
-  if (!supabase) {
+  if (!supabase || !UUID_RE.test(id)) {
     memoryStore.products = memoryStore.products.filter((p) => p.id !== id);
     return;
   }
 
+  const { data: existingRow } = await supabase
+    .from("products")
+    .select("image_url")
+    .eq("id", id)
+    .maybeSingle();
+
   const { error } = await supabase.from("products").delete().eq("id", id);
   if (error) throw new Error(error.message);
+
+  if (existingRow?.image_url) {
+    await deleteCloudinaryImageByUrl(existingRow.image_url);
+  }
 }

@@ -1,5 +1,9 @@
 import type { Metadata } from "next";
-import { getProductCategories } from "@/lib/cms-store";
+import {
+  getAllProducts,
+  getBrands,
+  getProductCategories,
+} from "@/lib/cms-store";
 import { ProductsCatalogClient } from "@/components/products/ProductsCatalogClient";
 
 export const dynamic = "force-dynamic";
@@ -14,10 +18,12 @@ export const metadata: Metadata = {
 export default async function ProductsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string }>;
+  searchParams: Promise<{ q?: string; brand?: string }>;
 }) {
-  const [categories, params] = await Promise.all([
+  const [categories, brands, products, params] = await Promise.all([
     getProductCategories(),
+    getBrands(),
+    getAllProducts(),
     searchParams,
   ]);
 
@@ -44,7 +50,10 @@ export default async function ProductsPage({
         <div className="mx-auto max-w-[1220px] px-4 sm:px-6 lg:px-8">
           <ProductsCatalogClient
             initialCategories={categories}
+            initialBrands={brands}
+            initialProducts={products}
             initialQuery={params.q || ""}
+            initialBrand={params.brand || ""}
           />
         </div>
       </section>

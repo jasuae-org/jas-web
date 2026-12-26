@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { UploadCloud, CheckCircle2, Loader2, Sparkles } from "lucide-react";
+import { UploadCloud, CheckCircle2, Loader2, Sparkles, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import {
   convertImageToWebP,
@@ -15,14 +15,19 @@ export function ImageUploader({
   onChange,
   folder = "jas-middle-east",
   label = "Upload Photo",
+  previewFit = "cover",
+  allowRemove = true,
 }: {
   value?: string;
   onChange: (url: string, meta?: UploadResult) => void;
   folder?: string;
   label?: string;
+  previewFit?: "cover" | "contain";
+  allowRemove?: boolean;
 }) {
   const inputRef = useRef<HTMLInputElement | null>(null);
   const [uploading, setUploading] = useState(false);
+  const [removing, setRemoving] = useState(false);
   const [stats, setStats] = useState<{
     original: number;
     compressed: number;
@@ -84,6 +89,27 @@ export function ImageUploader({
     }
   }
 
+  async function handleRemove() {
+    if (!value || removing) return;
+    setRemoving(true);
+    try {
+      if (value.includes("res.cloudinary.com")) {
+        await fetch("/api/upload", {
+          method: "DELETE",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ url: value }),
+        });
+      }
+      setStats(null);
+      onChange("");
+      toast.success("Image removed");
+    } catch {
+      toast.error("Failed to remove image");
+    } finally {
+      setRemoving(false);
+    }
+  }
+
   return (
     <div className="space-y-2">
       <label className="block text-xs font-semibold uppercase tracking-wide text-[#3D5250]">
@@ -92,13 +118,32 @@ export function ImageUploader({
 
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
         {value && (
-          <div className="relative h-20 w-28 shrink-0 overflow-hidden rounded-lg border border-[#D3DFDD] bg-[#F5F7F8]">
+          <div className="relative h-20 w-28 shrink-0 overflow-hidden rounded-lg border border-[#D3DFDD] bg-white">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={value}
               alt="Preview"
-              className="h-full w-full object-cover"
+              className={cn(
+                "h-full w-full",
+                previewFit === "contain" ? "object-contain p-2" : "object-cover"
+              )}
             />
+            {allowRemove && (
+              <button
+                type="button"
+                onClick={handleRemove}
+                disabled={removing}
+                title="Remove image"
+                aria-label="Remove image"
+                className="absolute right-1 top-1 flex h-6 w-6 items-center justify-center rounded-md bg-white/95 text-red-600 border border-red-200 shadow-xs hover:bg-red-600 hover:text-white transition-colors cursor-pointer"
+              >
+                {removing ? (
+                  <Loader2 className="h-3 w-3 animate-spin" />
+                ) : (
+                  <Trash2 className="h-3 w-3" />
+                )}
+              </button>
+            )}
           </div>
         )}
 

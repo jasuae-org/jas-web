@@ -30,10 +30,29 @@ export function getCloudinary() {
 export function extractCloudinaryPublicId(url: string): string | null {
   if (!url || !url.includes("res.cloudinary.com")) return null;
   try {
-    const match = url.match(/\/upload\/(?:v\d+\/)?(.+)\.[a-zA-Z0-9]+$/);
+    const cleanUrl = url.split("?")[0];
+    const match = cleanUrl.match(/\/upload\/(?:v\d+\/)?(.+)\.[a-zA-Z0-9]+$/);
     return match?.[1] || null;
   } catch {
     return null;
+  }
+}
+
+/**
+ * Safely deletes a Cloudinary image asset by its full secure_url.
+ */
+export async function deleteCloudinaryImageByUrl(
+  url?: string | null
+): Promise<boolean> {
+  if (!url || !isCloudinaryConfigured()) return false;
+  const publicId = extractCloudinaryPublicId(url);
+  if (!publicId) return false;
+  try {
+    const client = getCloudinary();
+    await client.uploader.destroy(publicId, { resource_type: "image" });
+    return true;
+  } catch {
+    return false;
   }
 }
 
